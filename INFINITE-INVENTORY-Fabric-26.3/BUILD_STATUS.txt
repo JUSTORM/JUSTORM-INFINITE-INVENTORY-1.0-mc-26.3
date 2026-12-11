@@ -1,0 +1,4 @@
+Estado: PROTOTIPO FUENTE, NO JUGABLE.
+Incluye configuración inicial y workflow de GitHub Actions.
+No incluye implementación del inventario infinito, botones, guardado ni recuperación.
+La compilación en GitHub no ha sido ejecutada ni verificada.

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite_inventory",
+  "version": "${version}",
+  "name": "INFINITE INVENTORY",
+  "description": "Prototipo inicial. La interfaz y el almacenamiento jugable todavía no están implementados.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.justorm.infiniteinventory.client.InfiniteInventoryClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
