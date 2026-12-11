@@ -23,12 +23,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: 'current'
-
-      - name: Build mod
+            - name: Build mod
+        working-directory: ./INVENTARIO-INFINITO-Tela-26.3
+        run: gradle build
         run: gradle build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: INFINITE-INVENTORY-Fabric-26.3
-          path: build/libs/*.jar
+                    path: INVENTARIO-INFINITO-Tela-26.3/build/libs/*.jar
