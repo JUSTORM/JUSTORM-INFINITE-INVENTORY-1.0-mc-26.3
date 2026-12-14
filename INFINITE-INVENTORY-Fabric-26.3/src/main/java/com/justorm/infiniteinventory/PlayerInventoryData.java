@@ -45,7 +45,7 @@ public final class PlayerInventoryData extends SavedData {
         saved.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(stack.copy());
+                copy.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
             }
             inventories.put(uuid, copy);
         });
@@ -56,7 +56,7 @@ public final class PlayerInventoryData extends SavedData {
         inventories.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(stack.copy());
+                copy.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
             }
             result.put(uuid, copy);
         });
@@ -102,7 +102,7 @@ public final class PlayerInventoryData extends SavedData {
     public List<ItemStack> getContents(UUID playerId) {
         List<ItemStack> result = new ArrayList<>();
         for (ItemStack stack : getSlots(playerId)) {
-            result.add(stack.copy());
+            result.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
         }
         return result;
     }
@@ -117,7 +117,8 @@ public final class PlayerInventoryData extends SavedData {
         if (slot < 0 || slot >= slots.size()) {
             return ItemStack.EMPTY;
         }
-        return slots.get(slot).copy();
+        ItemStack stack = slots.get(slot);
+        return isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY;
     }
 
     public void setStack(UUID playerId, int slot, ItemStack stack) {
