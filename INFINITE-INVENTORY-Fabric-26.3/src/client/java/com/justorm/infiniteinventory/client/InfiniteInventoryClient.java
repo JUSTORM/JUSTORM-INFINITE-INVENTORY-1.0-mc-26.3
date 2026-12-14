@@ -93,18 +93,19 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             int column = slot % 9;
             int x = startX + column * cellWidth;
             int y = startY + row * cellHeight;
-            ItemStack stack = slot < screen.getStacks().size() ? screen.getStacks().get(slot) : ItemStack.EMPTY;
+            int absoluteSlot = screen.getAbsoluteSlot(slot);
+            ItemStack stack = absoluteSlot < screen.getStacks().size() ? screen.getStacks().get(absoluteSlot) : ItemStack.EMPTY;
             String label = stack.isEmpty() ? "—" : stack.getHoverName().getString();
             if (label.length() > 5) label = label.substring(0, 5);
             if (!stack.isEmpty()) label += " " + stack.getCount();
 
             if (screen.isOwnInventory()) {
-                final int index = slot;
+                final int index = absoluteSlot;
                 Button take = Button.builder(Component.literal(label), button -> screen.withdraw(index))
                         .bounds(x, y, 40, 20).build();
                 Screens.getWidgets(screen).add(take);
             } else if (screen.isHost()) {
-                final int index = slot;
+                final int index = absoluteSlot;
                 Button steal = Button.builder(Component.literal("R " + label),
                                 button -> screen.sendHostAction(1, index))
                         .bounds(x, y, 20, 20).build();
@@ -121,6 +122,20 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             }
         }
 
+        int navigationY = startY + 6 * cellHeight + 6;
+        Button previousPage = Button.builder(Component.literal("‹"),
+                        button -> client.gui.setScreen(new InfiniteInventoryScreen(
+                                screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
+                                screen.getStacks(), screen.isHost(), Math.max(0, screen.getPage() - 1))))
+                .bounds(startX + 130, navigationY, 24, 20).build();
+        Button nextPage = Button.builder(Component.literal("›"),
+                        button -> client.gui.setScreen(new InfiniteInventoryScreen(
+                                screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
+                                screen.getStacks(), screen.isHost(), screen.getPage() + 1)))
+                .bounds(startX + 158, navigationY, 24, 20).build();
+        Screens.getWidgets(screen).add(previousPage);
+        Screens.getWidgets(screen).add(nextPage);
+
         if (screen.isOwnInventory()) {
             int bottom = startY + 6 * cellHeight + 6;
             for (int slot = 0; slot < 9; slot++) {
@@ -136,7 +151,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                                 screen.cycleDestination();
                                 client.gui.setScreen(new InfiniteInventoryScreen(
                                         screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
-                                        screen.getStacks(), true));
+                                        screen.getStacks(), true, screen.getPage()));
                             })
                     .bounds(startX, startY + 6 * cellHeight + 6, 120, 20).build();
             Screens.getWidgets(screen).add(destination);
