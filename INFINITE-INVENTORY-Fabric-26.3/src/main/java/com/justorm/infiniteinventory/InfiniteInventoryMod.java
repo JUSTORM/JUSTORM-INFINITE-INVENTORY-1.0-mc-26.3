@@ -2,10 +2,12 @@ package com.justorm.infiniteinventory;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
@@ -69,6 +71,24 @@ public final class InfiniteInventoryMod implements ModInitializer {
             actor.sendSystemMessage(Component.literal(success
                     ? "INFINITE INVENTORY: inventario actualizado."
                     : "INFINITE INVENTORY: acción no permitida o ranura inválida."));
+        });
+
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
+            if (!(entity instanceof ServerPlayer player)) return;
+            PlayerInventoryData data = PlayerInventoryData.get(player.level().getServer());
+            var contents = data.getContents(player.getUUID());
+            for (int slot = 0; slot < contents.size(); slot++) {
+                ItemStack stack = contents.get(slot);
+                if (stack.isEmpty()) continue;
+                ItemEntity dropped = new ItemEntity(player.level(), player.getX(),
+                        player.getY() + 0.5, player.getZ(), stack.copy());
+                dropped.setTarget(player.getUUID());
+                dropped.setCustomName(Component.literal("ii_recovery:"
+                        + player.getUUID() + ":" + slot));
+                dropped.setCustomNameVisible(false);
+                player.level().addFreshEntity(dropped);
+            }
+            data.clearForDeath(player.getUUID());
         });
 
         ServerPlayerEvents.JOIN.register((handler, sender, server) ->
