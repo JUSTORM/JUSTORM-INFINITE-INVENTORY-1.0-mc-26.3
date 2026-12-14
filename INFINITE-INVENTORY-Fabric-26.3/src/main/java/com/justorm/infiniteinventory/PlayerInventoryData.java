@@ -213,9 +213,6 @@ public final class PlayerInventoryData extends SavedData {
 
     /** Creates an independent copy; the original stack is never modified. */
     public boolean duplicate(UUID sourcePlayer, UUID destinationPlayer, int slot) {
-        if (sourcePlayer.equals(destinationPlayer)) {
-            return false;
-        }
         ItemStack original = getStack(sourcePlayer, slot);
         if (original.isEmpty()) {
             return false;
