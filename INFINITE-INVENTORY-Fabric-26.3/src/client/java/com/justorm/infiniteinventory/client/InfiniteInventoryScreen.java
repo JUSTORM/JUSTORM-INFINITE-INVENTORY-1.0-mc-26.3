@@ -41,6 +41,7 @@ public final class InfiniteInventoryScreen extends Screen {
 
     public Screen getParent() { return parent; }
     public String getTargetId() { return targetId; }
+    public String getTargetName() { return targetName; }
     public boolean isHost() { return host; }
     public boolean isOwnInventory() {
         return Minecraft.getInstance().player != null
