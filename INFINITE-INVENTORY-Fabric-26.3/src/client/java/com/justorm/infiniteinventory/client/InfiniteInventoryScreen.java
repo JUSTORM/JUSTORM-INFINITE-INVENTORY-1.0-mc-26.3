@@ -82,9 +82,8 @@ public final class InfiniteInventoryScreen extends Screen {
     }
 
     public void depositAll() {
-        for (int slot = 0; slot < 36; slot++) {
-            ClientPlayNetworking.send(new InventoryActionPayload(1, targetId, targetId, slot, 64));
-        }
+        // Una sola solicitud evita 36 respuestas completas del inventario.
+        ClientPlayNetworking.send(new InventoryActionPayload(3, targetId, targetId, -1, 0));
     }
 
     @Override
