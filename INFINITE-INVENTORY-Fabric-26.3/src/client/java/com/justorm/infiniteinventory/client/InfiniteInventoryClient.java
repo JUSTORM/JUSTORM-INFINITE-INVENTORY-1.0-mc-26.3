@@ -22,9 +22,13 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(InventorySnapshotPayload.TYPE, (payload, context) -> {
             Minecraft client = context.client();
-            Screen parent = client.gui.screen();
+            Screen current = client.gui.screen();
+            Screen parent = current instanceof InfiniteInventoryScreen previous
+                    ? previous.getParent() : current;
+            int page = current instanceof InfiniteInventoryScreen previous
+                    ? previous.getPage() : 0;
             client.gui.setScreen(new InfiniteInventoryScreen(
-                    parent, payload.target(), payload.name(), payload.stacks(), payload.host()));
+                    parent, payload.target(), payload.name(), payload.stacks(), payload.host(), page));
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -125,7 +129,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         int navigationY = startY + 6 * cellHeight + 6;
         Button previousPage = Button.builder(Component.literal("‹"),
                         button -> client.gui.setScreen(new InfiniteInventoryScreen(
-                                screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
+                                screen.getParent(), screen.getTargetId(), screen.getTargetName(),
                                 screen.getStacks(), screen.isHost(), Math.max(0, screen.getPage() - 1))))
                 .bounds(startX + 130, navigationY, 24, 20).build();
         Button nextPage = Button.builder(Component.literal("›"),
