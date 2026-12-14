@@ -78,6 +78,14 @@ public final class PlayerInventoryData extends SavedData {
         }
     }
 
+    public List<ItemStack> getContents(UUID playerId) {
+        List<ItemStack> result = new ArrayList<>();
+        for (ItemStack stack : getSlots(playerId)) {
+            result.add(stack.copy());
+        }
+        return result;
+    }
+
     public int getSlotCount(UUID playerId) {
         ensurePlayer(playerId);
         return inventories.get(playerId.toString()).size();
