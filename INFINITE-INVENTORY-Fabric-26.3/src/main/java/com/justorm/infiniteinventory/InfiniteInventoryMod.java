@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
 
@@ -14,27 +16,91 @@ public final class InfiniteInventoryMod implements ModInitializer {
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.serverboundPlay().register(InventoryActionPayload.TYPE, InventoryActionPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(InventorySnapshotPayload.TYPE, InventorySnapshotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(InventoryActionPayload.TYPE, (payload, context) -> {
-            var actor = context.player();
+            ServerPlayer actor = context.player();
             boolean success = false;
+            UUID source;
+            UUID destination;
             try {
-                UUID source = UUID.fromString(payload.source());
-                UUID destination = UUID.fromString(payload.destination());
-                if (payload.action() == 1) {
-                    success = InventoryAuthority.hostStealTo(actor, source, destination, payload.slot(), payload.amount());
-                } else if (payload.action() == 2) {
-                    success = InventoryAuthority.hostDuplicate(actor, source, destination, payload.slot());
-                }
+                source = UUID.fromString(payload.source());
+                destination = UUID.fromString(payload.destination());
             } catch (IllegalArgumentException ignored) {
-                // UUID inválido: la solicitud se rechaza sin tocar inventarios.
+                actor.sendSystemMessage(Component.literal("INFINITE INVENTORY: solicitud inválida."));
+                return;
+            }
+
+            PlayerInventoryData data = PlayerInventoryData.get(actor.level().getServer());
+            switch (payload.action()) {
+                case 0 -> {
+                    if (InventoryAuthority.canOpen(actor, source)) {
+                        sendSnapshot(actor, source, data);
+                        return;
+                    }
+                }
+                case 1 -> {
+                    if (source.equals(actor.getUUID())) {
+                        success = transferVanillaToInfinite(actor, data, payload.slot());
+                    } else {
+                        success = InventoryAuthority.hostStealTo(actor, source, destination,
+                                payload.slot(), payload.amount());
+                    }
+                }
+                case 2 -> {
+                    if (source.equals(actor.getUUID())) {
+                        success = transferInfiniteToVanilla(actor, data, payload.slot());
+                    } else {
+                        success = InventoryAuthority.hostDuplicate(actor, source, destination, payload.slot());
+                    }
+                }
+                default -> { }
+            }
+
+            if (success) {
+                sendSnapshot(actor, source, data);
+                if (!destination.equals(source) && actor.level().getServer().getPlayerList().getPlayer(destination) != null) {
+                    sendSnapshot(actor, destination, data);
+                }
+                if (!source.equals(actor.getUUID())) {
+                    sendSnapshot(actor, actor.getUUID(), data);
+                }
             }
             actor.sendSystemMessage(Component.literal(success
-                    ? "INFINITE INVENTORY: acción realizada."
-                    : "INFINITE INVENTORY: acción no permitida o jugador desconectado."));
+                    ? "INFINITE INVENTORY: inventario actualizado."
+                    : "INFINITE INVENTORY: acción no permitida o ranura inválida."));
         });
 
         ServerPlayerEvents.JOIN.register((handler, sender, server) ->
                 PlayerInventoryData.get(server).ensurePlayer(handler.getUUID()));
+    }
+
+    private static void sendSnapshot(ServerPlayer recipient, UUID target, PlayerInventoryData data) {
+        ServerPlayer targetPlayer = recipient.level().getServer().getPlayerList().getPlayer(target);
+        String name = targetPlayer == null ? target.toString() : targetPlayer.getName().getString();
+        ServerPlayNetworking.send(recipient, new InventorySnapshotPayload(
+                target.toString(), name, data.getContents(target), InventoryAuthority.isHost(recipient)));
+    }
+
+    private static boolean transferVanillaToInfinite(ServerPlayer player, PlayerInventoryData data, int slot) {
+        if (slot < 0 || slot >= player.getInventory().getContainerSize()) return false;
+        ItemStack source = player.getInventory().getItem(slot);
+        if (source.isEmpty()) return false;
+        ItemStack moved = source.copy();
+        player.getInventory().setItem(slot, ItemStack.EMPTY);
+        ItemStack remainder = data.insert(player.getUUID(), moved);
+        if (!remainder.isEmpty()) player.getInventory().add(remainder);
+        return true;
+    }
+
+    private static boolean transferInfiniteToVanilla(ServerPlayer player, PlayerInventoryData data, int slot) {
+        ItemStack moved = data.take(player.getUUID(), slot, 64);
+        if (moved.isEmpty()) return false;
+        ItemStack remainder = moved.copy();
+        if (player.getInventory().add(remainder)) {
+            return true;
+        }
+        data.insert(player.getUUID(), remainder);
+        return false;
     }
 }
