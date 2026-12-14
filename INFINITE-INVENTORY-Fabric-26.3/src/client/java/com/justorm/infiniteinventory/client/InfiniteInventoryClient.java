@@ -43,7 +43,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
 
     private static void addOpenButton(Minecraft client, Screen parent, int x, int y) {
         Button infinity = Button.builder(Component.literal("∞"),
-                        button -> client.setScreen(() -> new InfiniteInventoryScreen(parent, 0)))
+                        button -> client.gui.setScreen(new InfiniteInventoryScreen(parent, 0)))
                 .bounds(x, y, 20, 20)
                 .build();
         Screens.getWidgets(parent).add(infinity);
@@ -71,11 +71,11 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         }
 
         Button previous = Button.builder(Component.literal("‹"),
-                        button -> client.setScreen(() -> new InfiniteInventoryScreen(screen.getParent(), Math.max(0, screen.getPage() - 1))))
+                        button -> client.gui.setScreen(new InfiniteInventoryScreen(screen.getParent(), Math.max(0, screen.getPage() - 1))))
                 .bounds(startX, startY + rows * (slotSize + gap) + 8, 24, 20)
                 .build();
         Button next = Button.builder(Component.literal("›"),
-                        button -> client.setScreen(() -> new InfiniteInventoryScreen(screen.getParent(), screen.getPage() + 1)))
+                        button -> client.gui.setScreen(new InfiniteInventoryScreen(screen.getParent(), screen.getPage() + 1)))
                 .bounds(startX + gridWidth - 24, startY + rows * (slotSize + gap) + 8, 24, 20)
                 .build();
         Screens.getWidgets(screen).add(previous);
