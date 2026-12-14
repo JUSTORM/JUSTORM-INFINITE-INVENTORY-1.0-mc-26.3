@@ -18,7 +18,9 @@ public final class InventoryAuthority {
 
     public static boolean isHost(ServerPlayer actor) {
         MinecraftServer server = actor.level().getServer();
-        return server != null && server.isSingleplayerOwner(actor.getGameProfile());
+        if (server == null || !server.isSingleplayer()) return false;
+        var owner = server.getSingleplayerProfile();
+        return owner != null && owner.getId().equals(actor.getUUID());
     }
 
     public static List<ServerPlayer> connectedPlayers(ServerPlayer actor) {
