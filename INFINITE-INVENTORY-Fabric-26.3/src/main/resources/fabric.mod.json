@@ -18,5 +18,8 @@
     "minecraft": "26.3",
     "java": ">=25",
     "fabric-api": "0.169.0+26.3"
-  }
+  },
+  "mixins": [
+    "infinite_inventory.mixins.json"
+  ]
 }
