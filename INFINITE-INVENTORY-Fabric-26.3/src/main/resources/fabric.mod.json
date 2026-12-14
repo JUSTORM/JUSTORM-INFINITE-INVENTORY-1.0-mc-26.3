@@ -3,9 +3,12 @@
   "id": "infinite_inventory",
   "version": "${version}",
   "name": "INFINITE INVENTORY",
-  "description": "Interfaz de prueba para Fabric 26.3. Requiere Fabric API; el almacenamiento y las funciones LAN aún están en desarrollo.",
-  "environment": "client",
+  "description": "Inventario infinito con almacenamiento persistente por jugador (base de servidor en desarrollo) para mundos individuales y LAN.",
+  "environment": "*",
   "entrypoints": {
+    "main": [
+      "com.justorm.infiniteinventory.InfiniteInventoryMod"
+    ],
     "client": [
       "com.justorm.infiniteinventory.client.InfiniteInventoryClient"
     ]
