@@ -14,11 +14,11 @@ repositories {
     mavenCentral()
 }
 
-// El inicializador del mod está guardado en src/client/java.
+// Fuentes comunes del servidor y de la interfaz del cliente.
 sourceSets {
     main {
         java {
-            srcDirs = ['src/client/java']
+            srcDirs = ['src/main/java', 'src/client/java']
         }
     }
 }
