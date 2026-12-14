@@ -1,7 +1,7 @@
 package com.justorm.infiniteinventory;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -65,8 +65,8 @@ public final class InfiniteInventoryMod implements ModInitializer {
             data.clearForDeath(player.getUUID());
         });
 
-        ServerPlayerEvents.JOIN.register((handler, sender, server) ->
-                PlayerInventoryData.get(server).ensurePlayer(handler.getUUID()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                PlayerInventoryData.get(server).ensurePlayer(handler.player.getUUID()));
     }
 
     private static void sendSnapshot(ServerPlayer recipient, UUID target, PlayerInventoryData data) {
