@@ -138,13 +138,10 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
 
         if (screen.isOwnInventory()) {
             int bottom = startY + 6 * cellHeight + 6;
-            for (int slot = 0; slot < 9; slot++) {
-                final int index = slot;
-                Button deposit = Button.builder(Component.literal("Guardar " + (slot + 1)),
-                                button -> screen.depositHotbar(index))
-                        .bounds(startX + slot * cellWidth, bottom, 40, 20).build();
-                Screens.getWidgets(screen).add(deposit);
-            }
+            Button depositAll = Button.builder(Component.literal("Guardar inventario"),
+                            button -> screen.depositAll())
+                    .bounds(startX, bottom, 128, 20).build();
+            Screens.getWidgets(screen).add(depositAll);
         } else if (screen.isHost()) {
             Button destination = Button.builder(Component.literal("Cambiar destino"),
                             button -> {
