@@ -39,6 +39,19 @@ public final class InventoryAuthority {
                 .steal(sourceId, actor.getUUID(), slot, amount);
     }
 
+    public static boolean hostStealTo(ServerPlayer actor, UUID sourceId, UUID destinationId, int slot, int amount) {
+        if (!isHost(actor) || sourceId.equals(actor.getUUID()) || amount < 1 || amount > 64
+                || sourceId.equals(destinationId)) {
+            return false;
+        }
+        var server = actor.level().getServer();
+        if (server.getPlayerList().getPlayer(sourceId) == null
+                || server.getPlayerList().getPlayer(destinationId) == null) {
+            return false;
+        }
+        return PlayerInventoryData.get(server).steal(sourceId, destinationId, slot, amount);
+    }
+
     public static boolean hostDuplicate(ServerPlayer actor, UUID sourceId, UUID destinationId, int slot) {
         if (!isHost(actor) || sourceId.equals(actor.getUUID())) {
             return false;
