@@ -33,6 +33,9 @@ dependencies {
 
 loom {
     mixin {
+        // Loom 1.19 desactiva el Mixin AP clásico por defecto.
+        // Lo activamos para generar el refmap con los mappings de Minecraft.
+        useLegacyMixinAp = true
         defaultRefmapName = "infinite_inventory.refmap.json"
     }
 }
