@@ -55,4 +55,5 @@ jobs:
         with:
           name: INFINITE-INVENTORY-Fabric-26.3
           path: '**/build/libs/*-[0-9]*.jar'
+          !**/build/libs/*-sources.jar
           if-no-files-found: error
