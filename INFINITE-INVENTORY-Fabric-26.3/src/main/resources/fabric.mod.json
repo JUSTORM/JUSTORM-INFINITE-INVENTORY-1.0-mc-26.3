@@ -3,7 +3,7 @@
   "id": "infinite_inventory",
   "version": "${version}",
   "name": "INFINITE INVENTORY",
-  "description": "Prototipo inicial. La interfaz y el almacenamiento jugable todavía no están implementados.",
+  "description": "Primera etapa de interfaz: botón integrado y pantalla de espacios infinitos. El almacenamiento real aún está en desarrollo.",
   "environment": "client",
   "entrypoints": {
     "client": [
