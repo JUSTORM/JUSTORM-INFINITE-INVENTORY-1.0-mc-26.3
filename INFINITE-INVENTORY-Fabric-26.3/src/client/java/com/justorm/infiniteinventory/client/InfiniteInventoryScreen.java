@@ -80,6 +80,12 @@ public final class InfiniteInventoryScreen extends Screen {
         ClientPlayNetworking.send(new InventoryActionPayload(1, targetId, targetId, slot, 64));
     }
 
+    public void depositAll() {
+        for (int slot = 0; slot < 36; slot++) {
+            ClientPlayNetworking.send(new InventoryActionPayload(1, targetId, targetId, slot, 64));
+        }
+    }
+
     @Override
     public void onClose() {
         if (minecraft != null) minecraft.gui.setScreen(parent);
