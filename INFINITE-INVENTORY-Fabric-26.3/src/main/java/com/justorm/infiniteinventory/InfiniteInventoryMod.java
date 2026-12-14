@@ -42,6 +42,12 @@ public final class InfiniteInventoryMod implements ModInitializer {
                 success = transferVanillaToInfinite(actor, data, payload.slot());
             } else if (payload.action() == 2) {
                 success = transferInfiniteToVanilla(actor, data, payload.slot());
+            } else if (payload.action() == 3) {
+                // Depositar la mochila completa en una sola solicitud y enviar un único snapshot.
+                int inventorySize = Math.min(36, actor.getInventory().getContainerSize());
+                for (int slot = 0; slot < inventorySize; slot++) {
+                    if (transferVanillaToInfinite(actor, data, slot)) success = true;
+                }
             }
             if (success) sendSnapshot(actor, actor.getUUID(), data);
         });
