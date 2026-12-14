@@ -1,6 +1,7 @@
 package com.justorm.infiniteinventory.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,8 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             }
 
             if (screen instanceof CreativeModeInventoryScreen creativeScreen
-                    && creativeScreen.getSelectedTab() == CreativeModeTabs.INVENTORY) {
+                    && creativeScreen instanceof FabricCreativeModeInventoryScreen fabricCreative
+                    && fabricCreative.getSelectedTab() == CreativeModeTabs.INVENTORY) {
                 // Pestaña del inventario: encima de la zona de borrar objetos.
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
