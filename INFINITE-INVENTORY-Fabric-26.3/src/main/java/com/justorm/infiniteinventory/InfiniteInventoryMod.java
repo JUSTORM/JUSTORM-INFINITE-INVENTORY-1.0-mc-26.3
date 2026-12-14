@@ -83,6 +83,7 @@ public final class InfiniteInventoryMod implements ModInitializer {
                 ItemEntity dropped = new ItemEntity(player.level(), player.getX(),
                         player.getY() + 0.5, player.getZ(), stack.copy());
                 dropped.setTarget(player.getUUID());
+                dropped.setUnlimitedLifetime();
                 dropped.setCustomName(Component.literal("ii_recovery:"
                         + player.getUUID() + ":" + slot));
                 dropped.setCustomNameVisible(false);
