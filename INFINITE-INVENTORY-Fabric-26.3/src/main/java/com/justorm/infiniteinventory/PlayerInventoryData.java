@@ -78,6 +78,26 @@ public final class PlayerInventoryData extends SavedData {
         }
     }
 
+    public void clearForDeath(UUID playerId) {
+        List<ItemStack> slots = getSlots(playerId);
+        for (int i = 0; i < slots.size(); i++) {
+            slots.set(i, ItemStack.EMPTY);
+        }
+        setDirty();
+    }
+
+    public void restoreRecovered(UUID playerId, int slot, ItemStack stack) {
+        if (slot < 0 || slot > 100_000 || stack.isEmpty()) return;
+        List<ItemStack> slots = getSlots(playerId);
+        while (slots.size() <= slot) slots.add(ItemStack.EMPTY);
+        if (slots.get(slot).isEmpty()) {
+            slots.set(slot, stack.copy());
+        } else {
+            insert(playerId, stack.copy());
+        }
+        setDirty();
+    }
+
     public List<ItemStack> getContents(UUID playerId) {
         List<ItemStack> result = new ArrayList<>();
         for (ItemStack stack : getSlots(playerId)) {
