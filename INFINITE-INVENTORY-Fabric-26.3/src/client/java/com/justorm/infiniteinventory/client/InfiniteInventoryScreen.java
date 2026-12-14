@@ -17,16 +17,23 @@ public final class InfiniteInventoryScreen extends Screen {
     private final String targetName;
     private final List<ItemStack> stacks;
     private final boolean host;
+    private final int page;
     private static String selectedDestination;
 
     public InfiniteInventoryScreen(Screen parent, String targetId, String targetName,
                                    List<ItemStack> stacks, boolean host) {
+        this(parent, targetId, targetName, stacks, host, 0);
+    }
+
+    public InfiniteInventoryScreen(Screen parent, String targetId, String targetName,
+                                   List<ItemStack> stacks, boolean host, int page) {
         super(Component.literal("INFINITE INVENTORY - " + targetName));
         this.parent = parent;
         this.targetId = targetId;
         this.targetName = targetName;
         this.stacks = stacks.stream().map(ItemStack::copy).toList();
         this.host = host;
+        this.page = Math.max(0, page);
         if (selectedDestination == null && Minecraft.getInstance().player != null) {
             selectedDestination = Minecraft.getInstance().player.getUUID().toString();
         }
@@ -40,6 +47,8 @@ public final class InfiniteInventoryScreen extends Screen {
                 && targetId.equals(Minecraft.getInstance().player.getUUID().toString());
     }
     public List<ItemStack> getStacks() { return stacks; }
+    public int getPage() { return page; }
+    public int getAbsoluteSlot(int visibleSlot) { return page * 54 + visibleSlot; }
     public String getDestination() {
         return selectedDestination == null ? targetId : selectedDestination;
     }
