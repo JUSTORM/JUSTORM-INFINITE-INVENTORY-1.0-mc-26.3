@@ -35,7 +35,20 @@ jobs:
           fi
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "Proyecto encontrado en: $PROJECT_DIR"
-          gradle -p "$PROJECT_DIR" build
+          # Reintentar si Maven Central limita temporalmente las descargas (HTTP 429).
+          for attempt in 1 2 3; do
+            echo "Intento $attempt de 3"
+            if gradle -p "$PROJECT_DIR" build; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              WAIT=$((attempt * 30))
+              echo "La compilación falló. Esperando ${WAIT}s antes de reintentar..."
+              sleep "$WAIT"
+            fi
+          done
+          echo "ERROR: La compilación falló después de 3 intentos."
+          exit 1
 
       - name: Subir JAR del mod
         uses: actions/upload-artifact@v4
