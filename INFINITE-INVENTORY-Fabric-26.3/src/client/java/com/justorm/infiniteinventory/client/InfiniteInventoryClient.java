@@ -1,21 +1,32 @@
 package com.justorm.infiniteinventory.client;
 
+import com.justorm.infiniteinventory.InventoryActionPayload;
+import com.justorm.infiniteinventory.InventorySnapshotPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
 
 public final class InfiniteInventoryClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(InventorySnapshotPayload.TYPE, (payload, context) -> {
+            Minecraft client = context.client();
+            Screen parent = client.gui.screen();
+            client.gui.setScreen(new InfiniteInventoryScreen(
+                    parent, payload.target(), payload.name(), payload.stacks(), payload.host()));
+        });
+
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof InfiniteInventoryScreen infiniteScreen) {
                 addInfiniteInventoryWidgets(client, infiniteScreen);
@@ -23,7 +34,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             }
 
             if (screen instanceof InventoryScreen) {
-                // Supervivencia: encima de la ranura de la mano secundaria (escudo).
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
                 addOpenButton(client, screen, left + 68, top + 40);
@@ -33,7 +43,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             if (screen instanceof CreativeModeInventoryScreen creativeScreen
                     && creativeScreen instanceof FabricCreativeModeInventoryScreen fabricCreative
                     && fabricCreative.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
-                // Pestaña del inventario: encima de la zona de borrar objetos.
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
                 addOpenButton(client, screen, left + 164, top + 88);
@@ -42,43 +51,95 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     }
 
     private static void addOpenButton(Minecraft client, Screen parent, int x, int y) {
-        Button infinity = Button.builder(Component.literal("∞"),
-                        button -> client.gui.setScreen(new InfiniteInventoryScreen(parent, 0)))
+        Button infinity = Button.builder(Component.literal("∞"), button -> {
+                    if (client.player == null) return;
+                    String id = client.player.getUUID().toString();
+                    ClientPlayNetworking.send(new InventoryActionPayload(0, id, id, -1, 0));
+                })
                 .bounds(x, y, 20, 20)
                 .build();
         Screens.getWidgets(parent).add(infinity);
     }
 
     private static void addInfiniteInventoryWidgets(Minecraft client, InfiniteInventoryScreen screen) {
-        int slotSize = 18;
-        int gap = 2;
-        int columns = 9;
-        int rows = 6;
-        int gridWidth = columns * slotSize + (columns - 1) * gap;
-        int startX = (screen.width - gridWidth) / 2;
-        int startY = (screen.height - (rows * slotSize + (rows - 1) * gap)) / 2;
+        int startX = Math.max(8, (screen.width - 9 * 42) / 2);
+        int startY = 34;
 
-        // 45 espacios principales y 9 espacios de barra inferior.
-        for (int row = 0; row < rows; row++) {
-            for (int column = 0; column < columns; column++) {
-                int x = startX + column * (slotSize + gap);
-                int y = startY + row * (slotSize + gap);
-                Button slot = Button.builder(Component.literal(" "), button -> {})
-                        .bounds(x, y, slotSize, slotSize)
+        // Host: botones dinámicos para abrir el inventario privado de cada jugador conectado.
+        if (screen.isHost() && client.level != null) {
+            int playerX = startX;
+            int playerY = 8;
+            for (var player : client.level.players()) {
+                if (client.player != null && player.getUUID().equals(client.player.getUUID())) continue;
+                String id = player.getUUID().toString();
+                Button openPlayer = Button.builder(Component.literal(player.getName().getString()),
+                                button -> screen.requestPlayer(id))
+                        .bounds(playerX, playerY, 82, 18)
                         .build();
-                Screens.getWidgets(screen).add(slot);
+                Screens.getWidgets(screen).add(openPlayer);
+                playerX += 84;
+                if (playerX + 82 > screen.width) {
+                    playerX = startX;
+                    playerY += 20;
+                }
+            }
+            startY = Math.max(34, playerY + 22);
+        }
+
+        int cellWidth = 42;
+        int cellHeight = 22;
+        for (int slot = 0; slot < 54; slot++) {
+            int row = slot / 9;
+            int column = slot % 9;
+            int x = startX + column * cellWidth;
+            int y = startY + row * cellHeight;
+            ItemStack stack = slot < screen.getStacks().size() ? screen.getStacks().get(slot) : ItemStack.EMPTY;
+            String label = stack.isEmpty() ? "—" : stack.getHoverName().getString();
+            if (label.length() > 5) label = label.substring(0, 5);
+            if (!stack.isEmpty()) label += " " + stack.getCount();
+
+            if (screen.isOwnInventory()) {
+                final int index = slot;
+                Button take = Button.builder(Component.literal(label), button -> screen.withdraw(index))
+                        .bounds(x, y, 40, 20).build();
+                Screens.getWidgets(screen).add(take);
+            } else if (screen.isHost()) {
+                final int index = slot;
+                Button steal = Button.builder(Component.literal("R " + label),
+                                button -> screen.sendHostAction(1, index))
+                        .bounds(x, y, 20, 20).build();
+                Button duplicate = Button.builder(Component.literal("C"),
+                                button -> screen.sendHostAction(2, index))
+                        .bounds(x + 21, y, 19, 20).build();
+                Screens.getWidgets(screen).add(steal);
+                Screens.getWidgets(screen).add(duplicate);
+            } else {
+                Button locked = Button.builder(Component.literal(label), button -> {})
+                        .bounds(x, y, 40, 20).build();
+                locked.active = false;
+                Screens.getWidgets(screen).add(locked);
             }
         }
 
-        Button previous = Button.builder(Component.literal("‹"),
-                        button -> client.gui.setScreen(new InfiniteInventoryScreen(screen.getParent(), Math.max(0, screen.getPage() - 1))))
-                .bounds(startX, startY + rows * (slotSize + gap) + 8, 24, 20)
-                .build();
-        Button next = Button.builder(Component.literal("›"),
-                        button -> client.gui.setScreen(new InfiniteInventoryScreen(screen.getParent(), screen.getPage() + 1)))
-                .bounds(startX + gridWidth - 24, startY + rows * (slotSize + gap) + 8, 24, 20)
-                .build();
-        Screens.getWidgets(screen).add(previous);
-        Screens.getWidgets(screen).add(next);
+        if (screen.isOwnInventory()) {
+            int bottom = startY + 6 * cellHeight + 6;
+            for (int slot = 0; slot < 9; slot++) {
+                final int index = slot;
+                Button deposit = Button.builder(Component.literal("Guardar " + (slot + 1)),
+                                button -> screen.depositHotbar(index))
+                        .bounds(startX + slot * cellWidth, bottom, 40, 20).build();
+                Screens.getWidgets(screen).add(deposit);
+            }
+        } else if (screen.isHost()) {
+            Button destination = Button.builder(Component.literal("Cambiar destino"),
+                            button -> {
+                                screen.cycleDestination();
+                                client.gui.setScreen(new InfiniteInventoryScreen(
+                                        screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
+                                        screen.getStacks(), true));
+                            })
+                    .bounds(startX, startY + 6 * cellHeight + 6, 120, 20).build();
+            Screens.getWidgets(screen).add(destination);
+        }
     }
 }
