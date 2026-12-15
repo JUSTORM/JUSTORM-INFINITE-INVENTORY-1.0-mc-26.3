@@ -30,37 +30,29 @@ public final class PlayerInventoryListScreen extends Screen {
         if (client.level != null && client.player != null) {
             for (var player : client.level.players()) {
                 if (player.getUUID().equals(client.player.getUUID())) continue;
-
                 String targetId = player.getUUID().toString();
                 String targetName = player.getName().getString();
                 int column = index % columns;
                 int row = index / columns;
                 int x = startX + column * (buttonWidth + gap);
                 int y = startY + row * (buttonHeight + 5);
-
                 this.addRenderableWidget(Button.builder(Component.literal(targetName), button ->
-                                ClientPlayNetworking.send(new InventoryActionPayload(
-                                        4, targetId, targetId, -1, 0)))
-                        .bounds(x, y, buttonWidth, buttonHeight)
-                        .build());
+                                ClientPlayNetworking.send(new InventoryActionPayload(4, targetId, targetId, -1, 0)))
+                        .bounds(x, y, buttonWidth, buttonHeight).build());
                 index++;
             }
         }
-
         if (index == 0) {
             this.addRenderableWidget(Button.builder(Component.literal("No hay otros jugadores conectados"), button -> {})
-                    .bounds((this.width - 220) / 2, startY, 220, buttonHeight)
-                    .build()).active = false;
+                    .bounds((this.width - 220) / 2, startY, 220, buttonHeight).build()).active = false;
         }
-
         this.addRenderableWidget(Button.builder(Component.literal("Volver"), button -> this.onClose())
-                .bounds((this.width - 100) / 2, this.height - 30, 100, 20)
-                .build());
+                .bounds((this.width - 100) / 2, this.height - 30, 100, 20).build());
     }
 
     @Override
     public void onClose() {
-        if (this.minecraft != null) this.minecraft.setScreen(this.parent);
+        if (this.minecraft != null) this.minecraft.gui.setScreen(this.parent);
     }
 
     @Override
