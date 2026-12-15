@@ -40,7 +40,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             if (screen instanceof InventoryScreen) {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
-                addOpenButton(client, screen, left + 68, top + 40);
+                addOpenButton(client, screen, left + 76, top + 40);
                 return;
             }
 
