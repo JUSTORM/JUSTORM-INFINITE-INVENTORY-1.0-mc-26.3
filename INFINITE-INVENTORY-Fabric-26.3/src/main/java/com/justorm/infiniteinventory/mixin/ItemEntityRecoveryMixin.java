@@ -38,8 +38,17 @@ public abstract class ItemEntityRecoveryMixin {
                     .restoreRecovered(owner, originalSlot, stack.copy());
             itemEntity.discard();
             callback.cancel();
+            return;
         } catch (IllegalArgumentException ignored) {
             // Un marcador dañado se deja al comportamiento normal de Minecraft.
         }
+
+        // Recogida automática permanente: los objetos recogidos van al almacenamiento infinito.
+        ItemStack pickedUp = itemEntity.getItem();
+        if (pickedUp.isEmpty()) return;
+        PlayerInventoryData data = PlayerInventoryData.get(serverPlayer.level().getServer());
+        data.insert(serverPlayer.getUUID(), pickedUp.copy());
+        itemEntity.discard();
+        callback.cancel();
     }
 }
