@@ -21,12 +21,25 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        RedLaserKeybind.register();
-        ContainerSearchOverlay.register();
-
+        // Register the inventory button first, independently from optional client features.
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (screen instanceof InfiniteInventoryContainerScreen) {
-                addPageButtons(client, screen, scaledWidth, scaledHeight);
+            if (isCreativeInventory(screen)) {
+                if (screen instanceof FabricCreativeModeInventoryScreen fabricCreative
+                        && fabricCreative.getSelectedTab()
+                        == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
+                    int left = (scaledWidth - 195) / 2;
+                    int top = (scaledHeight - 136) / 2;
+                    // En la pestaña del cofre: justo encima del botón rojo de eliminar.
+                    addOpenButton(client, screen, left + 164, top + 72);
+                }
+                return;
+            }
+
+            if (isPlayerInventory(screen)) {
+                int left = (scaledWidth - 176) / 2;
+                int top = (scaledHeight - 166) / 2;
+                // Supervivencia: justo encima de la ranura del escudo/mano secundaria.
+                addOpenButton(client, screen, left + 76, top + 40);
                 return;
             }
 
@@ -35,26 +48,30 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     && client.player != null) {
                 client.gui.setScreen(new InfiniteInventoryContainerScreen(
                         containerScreen.getMenu(), client.player.getInventory(), containerScreen.getTitle()));
-                return;
-            }
-
-            if (screen instanceof InventoryScreen) {
-                int left = (scaledWidth - 176) / 2;
-                int top = (scaledHeight - 166) / 2;
-                // Botón de apertura encima de la ranura de la mano secundaria.
-                addOpenButton(client, screen, left + 76, top + 40);
-                return;
-            }
-
-            if (screen instanceof CreativeModeInventoryScreen creativeScreen
-                    && creativeScreen instanceof FabricCreativeModeInventoryScreen fabricCreative
-                    && fabricCreative.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
-                int left = (scaledWidth - 195) / 2;
-                int top = (scaledHeight - 136) / 2;
-                // Botón de apertura encima del botón rojo de eliminar, en la pestaña del cofre.
-                addOpenButton(client, screen, left + 164, top + 72);
             }
         });
+
+        RedLaserKeybind.register();
+        ContainerSearchOverlay.register();
+    }
+
+    private static boolean isCreativeInventory(Screen screen) {
+        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) {
+            if (type == CreativeModeInventoryScreen.class
+                    || type.getSimpleName().equals("CreativeModeInventoryScreen")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isPlayerInventory(Screen screen) {
+        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) {
+            if (type == InventoryScreen.class || type.getSimpleName().equals("InventoryScreen")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void addOpenButton(Minecraft client, Screen parent, int x, int y) {
@@ -73,7 +90,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         int left = (width - 176) / 2;
         int top = (height - 252) / 2;
 
-        // Los controles de página pertenecen solo al inventario infinito (panel superior).
         Button previous = Button.builder(Component.literal("‹"), button -> {
                     if (client.player == null || currentPage <= 0) return;
                     currentPage--;
