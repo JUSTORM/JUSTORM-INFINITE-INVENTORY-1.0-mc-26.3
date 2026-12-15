@@ -6,6 +6,9 @@
   "mixins": [
     "ItemEntityRecoveryMixin"
   ],
+  "client": [
+    "SlotPositionAccessor"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
