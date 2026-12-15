@@ -2,24 +2,26 @@ package com.justorm.infiniteinventory.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.resources.Identifier;
 
 /**
- * First client-side step of the Red Laser feature.
- * Print Screen toggles targeting mode. Actual targeting, hitboxes and firing
- * are intentionally handled in later server-authoritative steps.
+ * Client-side key toggle for the Red Laser feature.
+ * This only tracks the selected mode; it does not target or affect other players.
  */
 public final class RedLaserKeybind {
-    private static final KeyMapping TOGGLE_TARGETING = KeyBindingHelper.registerKeyBinding(
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+            Identifier.fromNamespaceAndPath("infinite_inventory", "main")
+    );
+
+    private static final KeyMapping TOGGLE_TARGETING = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.infinite_inventory.red_laser",
-                    InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_PRINT,
-                    "key.categories.infinite_inventory"
+                    InputConstants.Type.KEYBOARD,
+                    InputConstants.KEY_PRINTSCREEN,
+                    CATEGORY
             )
     );
 
@@ -35,14 +37,6 @@ public final class RedLaserKeybind {
     private static void onClientTick(Minecraft client) {
         while (TOGGLE_TARGETING.consumeClick()) {
             targeting = !targeting;
-            if (client.player != null) {
-                client.player.displayClientMessage(
-                        Component.literal(targeting
-                                ? "Rayo Rojo: modo de selección activado"
-                                : "Rayo Rojo: modo de selección desactivado"),
-                        true
-                );
-            }
         }
     }
 
