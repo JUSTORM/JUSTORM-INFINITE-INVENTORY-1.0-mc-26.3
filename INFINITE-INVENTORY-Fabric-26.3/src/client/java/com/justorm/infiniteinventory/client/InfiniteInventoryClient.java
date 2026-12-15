@@ -24,8 +24,12 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         RedLaserKeybind.register();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (screen instanceof ContainerScreen containerScreen) {
-                if ("INFINITE INVENTORY".equals(containerScreen.getTitle().getString())) {
+            if (screen instanceof ContainerScreen containerScreen
+                    && "INFINITE INVENTORY".equals(containerScreen.getTitle().getString())) {
+                if (!(screen instanceof InfiniteInventoryScreen) && client.player != null) {
+                    client.gui.setScreen(new InfiniteInventoryScreen(
+                            containerScreen.getMenu(), client.player.getInventory(), containerScreen.getTitle()));
+                } else if (screen instanceof InfiniteInventoryScreen) {
                     addPageButtons(client, screen, scaledWidth, scaledHeight);
                 }
                 return;
@@ -44,7 +48,8 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     && fabricCreative.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
-                addOpenButton(client, screen, left + 164, top + 88);
+                // Encima de la zona del botón rojo de eliminar en la pestaña del cofre.
+                addOpenButton(client, screen, left + 164, top + 72);
             }
         });
     }
@@ -62,7 +67,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     }
 
     private static void addPageButtons(Minecraft client, Screen screen, int width, int height) {
-        int left = (width - 176) / 2;
+        int left = (width - 360) / 2;
         int top = (height - 222) / 2;
 
         Button previous = Button.builder(Component.literal("‹"), button -> {
@@ -71,7 +76,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 132, top + 4, 18, 18)
+                .bounds(left + 320, top + 4, 18, 18)
                 .build();
         previous.active = currentPage > 0;
 
@@ -81,7 +86,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 152, top + 4, 18, 18)
+                .bounds(left + 340, top + 4, 18, 18)
                 .build();
 
         Screens.getWidgets(screen).add(previous);
