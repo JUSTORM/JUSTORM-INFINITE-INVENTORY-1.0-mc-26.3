@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 public final class InfiniteInventoryClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        RedLaserKeybind.register();
         ClientPlayNetworking.registerGlobalReceiver(InventorySnapshotPayload.TYPE, (payload, context) -> {
             Minecraft client = context.client();
             Screen current = client.gui.screen();
