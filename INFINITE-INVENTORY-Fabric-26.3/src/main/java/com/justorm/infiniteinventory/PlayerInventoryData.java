@@ -25,7 +25,7 @@ public final class PlayerInventoryData extends SavedData {
     private static final int INITIAL_SLOTS = 54;
 
     private static final Codec<PlayerInventoryData> CODEC =
-            Codec.unboundedMap(Codec.STRING, ItemStack.CODEC.listOf())
+            Codec.unboundedMap(Codec.STRING, ItemStack.OPTIONAL_CODEC.listOf())
                     .xmap(PlayerInventoryData::new, PlayerInventoryData::serializedInventories);
 
     private static final SavedDataType<PlayerInventoryData> TYPE = new SavedDataType<>(
@@ -44,7 +44,8 @@ public final class PlayerInventoryData extends SavedData {
         saved.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(stack.copy());
+                // OPTIONAL_CODEC admite espacios vacíos; normalizamos cualquier entrada inválida.
+                copy.add(stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             }
             inventories.put(uuid, copy);
         });
@@ -55,7 +56,8 @@ public final class PlayerInventoryData extends SavedData {
         inventories.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(stack.copy());
+                // No persistir stacks nulos, vacíos ni con cantidad inválida.
+                copy.add(stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             }
             result.put(uuid, copy);
         });
