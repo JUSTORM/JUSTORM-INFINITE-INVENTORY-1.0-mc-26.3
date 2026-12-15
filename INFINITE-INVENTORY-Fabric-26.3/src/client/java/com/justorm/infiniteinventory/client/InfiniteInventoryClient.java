@@ -26,10 +26,10 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof ContainerScreen containerScreen
                     && "INFINITE INVENTORY".equals(containerScreen.getTitle().getString())) {
-                if (!(screen instanceof InfiniteInventoryScreen) && client.player != null) {
-                    client.gui.setScreen(new InfiniteInventoryScreen(
+                if (!(screen instanceof InfiniteInventoryContainerScreen) && client.player != null) {
+                    client.gui.setScreen(new InfiniteInventoryContainerScreen(
                             containerScreen.getMenu(), client.player.getInventory(), containerScreen.getTitle()));
-                } else if (screen instanceof InfiniteInventoryScreen) {
+                } else if (screen instanceof InfiniteInventoryContainerScreen) {
                     addPageButtons(client, screen, scaledWidth, scaledHeight);
                 }
                 return;
@@ -38,7 +38,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             if (screen instanceof InventoryScreen) {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
-                // Directamente encima de la ranura de la mano secundaria.
+                // Encima de la ranura de la mano secundaria.
                 addOpenButton(client, screen, left + 76, top + 40);
                 return;
             }
@@ -48,7 +48,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     && fabricCreative.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
-                // Encima de la zona del botón rojo de eliminar en la pestaña del cofre.
+                // Encima del botón rojo de eliminar, dentro de la pestaña del cofre.
                 addOpenButton(client, screen, left + 164, top + 72);
             }
         });
