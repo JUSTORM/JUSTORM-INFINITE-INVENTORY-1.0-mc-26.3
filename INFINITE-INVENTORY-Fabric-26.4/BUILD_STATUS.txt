@@ -1,0 +1,16 @@
+Estado: PROTOTIPO COMPILABLE, NO VERIFICADO COMO JUGABLE.
+
+Verificado:
+- GitHub Actions completó correctamente la compilación del proyecto en Fabric 26.4.
+- Se generó el artefacto INFINITE-INVENTORY-Fabric-26.4.
+- El icono del mod está incluido en assets/infinite_inventory/icon.png y declarado en fabric.mod.json.
+- La pantalla de almacenamiento y las acciones de depósito/retiro existen como prototipo.
+
+Pendiente:
+- La pantalla todavía dibuja ranuras manualmente; no utiliza el sistema nativo de contenedores y Slot de Minecraft.
+- El movimiento de objetos no tiene todavía el comportamiento completo de clic y Mayús + clic de un contenedor vanilla.
+- La posición de los botones debe comprobarse dentro del juego.
+- El guardado persistente y la recuperación tras morir requieren pruebas reales en un mundo.
+- No se ha realizado una prueba de juego en cliente Fabric 26.4.
+
+Una compilación correcta confirma que el código se construye; no demuestra por sí sola que las funciones estén completas o funcionen dentro del juego.

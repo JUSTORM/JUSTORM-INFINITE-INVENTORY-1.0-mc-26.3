@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "infinite_inventory",
+  "version": "${version}",
+  "name": "INFINITE INVENTORY",
+  "description": "Inventario infinito con almacenamiento persistente por jugador (base de servidor en desarrollo) para mundos individuales y LAN.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.justorm.infiniteinventory.InfiniteInventoryMod"
+    ],
+    "client": [
+      "com.justorm.infiniteinventory.client.InfiniteInventoryClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4",
+    "java": ">=25",
+    "fabric-api": "0.169.4+26.4"
+  },
+  "mixins": [
+    "infinite_inventory.mixins.json"
+  ],
+  "icon": "assets/infinite_inventory/icon.png"
+}
