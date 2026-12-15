@@ -1,18 +1,25 @@
 package com.justorm.infiniteinventory.client;
 
+import com.justorm.infiniteinventory.mixin.SlotPositionAccessor;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * Contador para contenedores vanilla.
- * La búsqueda pertenece exclusivamente a la pantalla INFINITE INVENTORY.
- * En los demás contenedores, el contador se dibuja fuera del panel, arriba.
+ * Buscador y contador para cofres y otros contenedores vanilla.
+ * La búsqueda filtra únicamente las ranuras del contenedor abierto.
+ * INFINITE INVENTORY tiene su propio buscador dentro de su pantalla.
  */
 public final class ContainerSearchOverlay {
     private ContainerSearchOverlay() {}
@@ -24,21 +31,67 @@ public final class ContainerSearchOverlay {
                 return;
             }
 
+            int searchX = (width - 176) / 2 + 32;
+            int searchY = Math.max(2, (height - 166) / 2 - 40);
+            State state = new State(container);
+
+            EditBox search = new EditBox(client.font, searchX, searchY, 112, 18,
+                    Component.literal("Buscar objetos"));
+            search.setHint(Component.literal("Buscar en este contenedor..."));
+            search.setResponder(state::filter);
+            Screens.getWidgets(screen).add(search);
+
             ScreenEvents.afterExtract(screen).register(
-                    (screen1, graphics, mouseX, mouseY, tickProgress) -> drawCounter(container, graphics));
+                    (screen1, graphics, mouseX, mouseY, tickProgress) ->
+                            state.drawCounter(graphics, searchX + 56, searchY + 20));
+
+            ScreenEvents.remove(screen).register(ignored -> state.restore());
         });
     }
 
-    private static void drawCounter(AbstractContainerScreen<?> container, GuiGraphicsExtractor graphics) {
-        int total = 0;
-        for (Slot slot : container.getMenu().slots) {
-            ItemStack stack = slot.getItem();
-            if (!stack.isEmpty()) total += stack.getCount();
+    private static final class State {
+        private final List<Entry> entries = new ArrayList<>();
+        private String query = "";
+
+        private State(AbstractContainerScreen<?> screen) {
+            for (Slot slot : screen.getMenu().slots) {
+                entries.add(new Entry(slot, slot.x, slot.y));
+            }
         }
 
-        int x = container.getGuiLeft() + container.getXSize() / 2;
-        int y = Math.max(2, container.getGuiTop() - 12);
-        String label = "Objetos: " + total;
-        graphics.centeredText(Minecraft.getInstance().font, label, x, y, 0xFF404040);
+        private void filter(String rawQuery) {
+            query = rawQuery.trim().toLowerCase(Locale.ROOT);
+            for (Entry entry : entries) {
+                ItemStack stack = entry.slot().getItem();
+                boolean matches = query.isEmpty() || (!stack.isEmpty()
+                        && stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query));
+                entry.move(matches ? entry.x() : -1000, matches ? entry.y() : -1000);
+            }
+        }
+
+        private void drawCounter(GuiGraphicsExtractor graphics, int centerX, int y) {
+            int total = 0;
+            for (Entry entry : entries) {
+                ItemStack stack = entry.slot().getItem();
+                if (stack.isEmpty()) continue;
+                boolean matches = query.isEmpty()
+                        || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query);
+                if (matches) total += stack.getCount();
+            }
+            graphics.centeredText(Minecraft.getInstance().font,
+                    "Objetos: " + total, centerX, y, 0xFF404040);
+        }
+
+        private void restore() {
+            for (Entry entry : entries) entry.move(entry.x(), entry.y());
+        }
+    }
+
+    private record Entry(Slot slot, int x, int y) {
+        private void move(int newX, int newY) {
+            SlotPositionAccessor accessor = (SlotPositionAccessor) (Object) slot;
+            accessor.infiniteInventory$setX(newX);
+            accessor.infiniteInventory$setY(newY);
+        }
     }
 }
