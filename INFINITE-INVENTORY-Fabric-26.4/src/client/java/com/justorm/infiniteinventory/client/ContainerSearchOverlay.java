@@ -46,7 +46,7 @@ public final class ContainerSearchOverlay {
             screen.setFocused(search);
 
             ScreenEvents.afterExtract(screen).register(
-                    (screen1, graphics, mouseX, mouseY, tickProgress) ->
+                    (screen1, graphics) ->
                             state.drawCounter(graphics, searchX + 56, searchY + 20));
 
             ScreenEvents.remove(screen).register(ignored -> state.restore());
