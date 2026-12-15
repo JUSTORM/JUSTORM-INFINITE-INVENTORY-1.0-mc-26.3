@@ -18,6 +18,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     private static final int PANEL_WIDTH = 176;
     private static final int PANEL_HEIGHT = 252;
     private final EditBox searchField;
+    private String lastAppliedQuery = null;
 
     public InfiniteInventoryContainerScreen(ChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
@@ -57,12 +58,15 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         int top = (this.height - this.imageHeight) / 2;
 
         String query = this.searchField.getValue().trim().toLowerCase(java.util.Locale.ROOT);
-        for (int i = 0; i < 54; i++) {
-            Slot slot = this.menu.getSlot(i);
-            ItemStack stack = slot.getItem();
-            boolean visible = query.isEmpty() || (!stack.isEmpty()
-                    && stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query));
-            move(slot, visible ? 8 + (i % 9) * 18 : -1000, 28 + (i / 9) * 18);
+        if (!query.equals(this.lastAppliedQuery)) {
+            this.lastAppliedQuery = query;
+            for (int i = 0; i < 54; i++) {
+                Slot slot = this.menu.getSlot(i);
+                ItemStack stack = slot.getItem();
+                boolean visible = query.isEmpty() || (!stack.isEmpty()
+                        && stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query));
+                move(slot, visible ? 8 + (i % 9) * 18 : -1000, 28 + (i / 9) * 18);
+            }
         }
         // Un único panel, con apariencia de ventana de cofre de Minecraft.
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
