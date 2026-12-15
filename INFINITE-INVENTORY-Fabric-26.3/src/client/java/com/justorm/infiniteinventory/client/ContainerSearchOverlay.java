@@ -32,7 +32,7 @@ public final class ContainerSearchOverlay {
             }
 
             int searchX = (width - 176) / 2 + 32;
-            int searchY = Math.max(2, (height - 166) / 2 - 40);
+            int searchY = Math.max(2, (height - 166) / 2 - 70);
             State state = new State(container);
 
             EditBox search = new EditBox(client.font, searchX, searchY, 112, 18,
