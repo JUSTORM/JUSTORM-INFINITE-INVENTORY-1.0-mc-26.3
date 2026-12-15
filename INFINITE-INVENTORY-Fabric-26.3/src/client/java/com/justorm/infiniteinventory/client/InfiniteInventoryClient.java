@@ -40,7 +40,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             if (screen instanceof InventoryScreen) {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
-                // Encima de la ranura de la mano secundaria.
+                // Botón de apertura encima de la ranura de la mano secundaria.
                 addOpenButton(client, screen, left + 76, top + 40);
                 return;
             }
@@ -50,7 +50,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     && fabricCreative.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)) {
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
-                // Encima del botón rojo de eliminar, dentro de la pestaña del cofre.
+                // Botón de apertura encima del botón rojo de eliminar, en la pestaña del cofre.
                 addOpenButton(client, screen, left + 164, top + 72);
             }
         });
@@ -69,16 +69,17 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     }
 
     private static void addPageButtons(Minecraft client, Screen screen, int width, int height) {
-        int left = (width - 360) / 2;
-        int top = (height - 222) / 2;
+        int left = (width - 176) / 2;
+        int top = (height - 252) / 2;
 
+        // Los controles de página pertenecen solo al inventario infinito (panel superior).
         Button previous = Button.builder(Component.literal("‹"), button -> {
                     if (client.player == null || currentPage <= 0) return;
                     currentPage--;
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 320, top + 4, 18, 18)
+                .bounds(left + 8, top + 4, 18, 18)
                 .build();
         previous.active = currentPage > 0;
 
@@ -88,7 +89,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 340, top + 4, 18, 18)
+                .bounds(left + 150, top + 4, 18, 18)
                 .build();
 
         Screens.getWidgets(screen).add(previous);
