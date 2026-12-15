@@ -3,13 +3,12 @@ package com.justorm.infiniteinventory.client;
 import com.justorm.infiniteinventory.InventoryActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
-import java.util.UUID;
 
 public final class InfiniteInventoryScreen extends Screen {
     private final Screen parent;
@@ -18,7 +17,6 @@ public final class InfiniteInventoryScreen extends Screen {
     private final List<ItemStack> stacks;
     private final boolean host;
     private final int page;
-    private static String selectedDestination;
 
     public InfiniteInventoryScreen(Screen parent, String targetId, String targetName,
                                    List<ItemStack> stacks, boolean host) {
@@ -27,16 +25,13 @@ public final class InfiniteInventoryScreen extends Screen {
 
     public InfiniteInventoryScreen(Screen parent, String targetId, String targetName,
                                    List<ItemStack> stacks, boolean host, int page) {
-        super(Component.literal("INFINITE INVENTORY - " + targetName));
+        super(Component.literal("INVENTARIO INFINITO"));
         this.parent = parent;
         this.targetId = targetId;
         this.targetName = targetName;
         this.stacks = stacks.stream().map(ItemStack::copy).toList();
         this.host = host;
         this.page = Math.max(0, page);
-        if (selectedDestination == null && Minecraft.getInstance().player != null) {
-            selectedDestination = Minecraft.getInstance().player.getUUID().toString();
-        }
     }
 
     public Screen getParent() { return parent; }
@@ -50,27 +45,13 @@ public final class InfiniteInventoryScreen extends Screen {
     public List<ItemStack> getStacks() { return stacks; }
     public int getPage() { return page; }
     public int getAbsoluteSlot(int visibleSlot) { return page * 54 + visibleSlot; }
-    public String getDestination() {
-        return selectedDestination == null ? targetId : selectedDestination;
-    }
-
-    public void cycleDestination() {
-        Minecraft client = Minecraft.getInstance();
-        if (client.level == null || client.player == null) return;
-        List<String> ids = client.level.players().stream()
-                .map(player -> player.getUUID().toString()).toList();
-        if (ids.isEmpty()) return;
-        int index = ids.indexOf(getDestination());
-        selectedDestination = ids.get((index + 1) % ids.size());
-    }
 
     public void requestPlayer(String uuid) {
         ClientPlayNetworking.send(new InventoryActionPayload(0, uuid, uuid, -1, 0));
     }
 
     public void sendHostAction(int action, int slot) {
-        ClientPlayNetworking.send(new InventoryActionPayload(
-                action, targetId, getDestination(), slot, 64));
+        ClientPlayNetworking.send(new InventoryActionPayload(action, targetId, targetId, slot, 64));
     }
 
     public void withdraw(int slot) {
@@ -81,9 +62,122 @@ public final class InfiniteInventoryScreen extends Screen {
         ClientPlayNetworking.send(new InventoryActionPayload(1, targetId, targetId, slot, 64));
     }
 
-    public void depositAll() {
-        // Una sola solicitud evita 36 respuestas completas del inventario.
-        ClientPlayNetworking.send(new InventoryActionPayload(3, targetId, targetId, -1, 0));
+    private int leftX() { return (width - 400) / 2; }
+    private int rightX() { return leftX() + 210; }
+    private int slotsY() { return Math.max(34, (height - 150) / 2); }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics, mouseX, mouseY, partialTick);
+        int lx = leftX();
+        int rx = rightX();
+        int sy = slotsY();
+
+        graphics.drawCenteredString(font, "INVENTARIO NORMAL", lx + 90, sy - 20, 0xFFFFFF);
+        graphics.drawCenteredString(font, "INVENTARIO INFINITO", rx + 90, sy - 20, 0xFFFFFF);
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            // Inventario normal: 3 filas principales y la barra rápida.
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 9; col++) {
+                    int inventoryIndex = 9 + row * 9 + col;
+                    drawItemSlot(graphics, client.player.getInventory().getItem(inventoryIndex),
+                            lx + col * 20, sy + row * 20, mouseX, mouseY);
+                }
+            }
+            for (int col = 0; col < 9; col++) {
+                drawItemSlot(graphics, client.player.getInventory().getItem(col),
+                        lx + col * 20, sy + 76, mouseX, mouseY);
+            }
+        }
+
+        // Almacén infinito: 54 ranuras reales dibujadas con el icono y cantidad del objeto.
+        for (int slot = 0; slot < 54; slot++) {
+            int absolute = getAbsoluteSlot(slot);
+            ItemStack stack = absolute < stacks.size() ? stacks.get(absolute) : ItemStack.EMPTY;
+            int x = rx + (slot % 9) * 20;
+            int y = sy + (slot / 9) * 20;
+            drawItemSlot(graphics, stack, x, y, mouseX, mouseY);
+        }
+
+        graphics.drawCenteredString(font, "Clic en un objeto para moverlo", lx + 90, sy + 103, 0xB8B8B8);
+        graphics.drawCenteredString(font, "Página " + (page + 1), rx + 90, sy + 126, 0xFFFFFF);
+        graphics.drawCenteredString(font, "‹                         ›", rx + 90, sy + 139, 0xFFFFFF);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void drawItemSlot(GuiGraphics graphics, ItemStack stack, int x, int y,
+                              int mouseX, int mouseY) {
+        graphics.fill(x, y, x + 18, y + 18, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
+        graphics.fill(x + 2, y + 2, x + 16, y + 16, 0xFF555555);
+        if (!stack.isEmpty()) {
+            graphics.renderItem(stack, x + 1, y + 1);
+            graphics.renderItemDecorations(font, stack, x + 1, y + 1);
+        }
+        if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
+            graphics.fill(x, y, x + 18, y + 1, 0x80FFFFFF);
+            graphics.fill(x, y + 17, x + 18, y + 18, 0x80FFFFFF);
+            graphics.fill(x, y, x + 1, y + 18, 0x80FFFFFF);
+            graphics.fill(x + 17, y, x + 18, y + 18, 0x80FFFFFF);
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0 || !isOwnInventory()) return super.mouseClicked(mouseX, mouseY, button);
+        int lx = leftX();
+        int rx = rightX();
+        int sy = slotsY();
+
+        // Clic en una ranura del inventario normal: la envía al infinito.
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                int x = lx + col * 20;
+                int y = sy + row * 20;
+                if (inside(mouseX, mouseY, x, y)) {
+                    depositHotbar(9 + row * 9 + col);
+                    return true;
+                }
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            int x = lx + col * 20;
+            int y = sy + 76;
+            if (inside(mouseX, mouseY, x, y)) {
+                depositHotbar(col);
+                return true;
+            }
+        }
+
+        // Clic en una ranura del infinito: devuelve el objeto al inventario normal.
+        for (int slot = 0; slot < 54; slot++) {
+            int x = rx + (slot % 9) * 20;
+            int y = sy + (slot / 9) * 20;
+            if (inside(mouseX, mouseY, x, y)) {
+                withdraw(getAbsoluteSlot(slot));
+                return true;
+            }
+        }
+
+        // Navegación de páginas del almacén infinito.
+        int navY = sy + 135;
+        if (mouseY >= navY && mouseY <= navY + 18) {
+            if (mouseX >= rx + 55 && mouseX <= rx + 82 && page > 0) {
+                minecraft.gui.setScreen(new InfiniteInventoryScreen(parent, targetId, targetName, stacks, host, page - 1));
+                return true;
+            }
+            if (mouseX >= rx + 98 && mouseX <= rx + 125) {
+                minecraft.gui.setScreen(new InfiniteInventoryScreen(parent, targetId, targetName, stacks, host, page + 1));
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private static boolean inside(double mouseX, double mouseY, int x, int y) {
+        return mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
     }
 
     @Override
