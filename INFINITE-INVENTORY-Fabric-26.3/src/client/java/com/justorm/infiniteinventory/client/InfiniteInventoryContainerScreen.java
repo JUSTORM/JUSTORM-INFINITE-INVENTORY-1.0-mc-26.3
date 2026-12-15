@@ -8,29 +8,33 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 
+/**
+ * Cofre vertical: almacenamiento infinito arriba e inventario normal abajo.
+ * La paginación se aplica únicamente al almacenamiento infinito.
+ */
 public final class InfiniteInventoryContainerScreen extends AbstractContainerScreen<ChestMenu> {
     private static final int PANEL_WIDTH = 176;
-    private static final int PANEL_HEIGHT = 222;
-    private static final int STORAGE_X = 184;
+    private static final int PANEL_HEIGHT = 252;
 
     public InfiniteInventoryContainerScreen(ChestMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, 360, PANEL_HEIGHT);
-        this.inventoryLabelX = 8;
+        super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         arrangeSlots(menu);
     }
 
     private static void arrangeSlots(ChestMenu menu) {
-        // 54 ranuras del almacén infinito a la derecha.
+        // Las 54 ranuras del inventario infinito: seis filas arriba.
         for (int i = 0; i < 54; i++) {
-            move(menu.getSlot(i), STORAGE_X + (i % 9) * 18, 24 + (i / 9) * 18);
+            move(menu.getSlot(i), 8 + (i % 9) * 18, 28 + (i / 9) * 18);
         }
-        // Inventario principal del jugador a la izquierda.
+
+        // Las 27 ranuras principales del jugador: tres filas abajo.
         for (int i = 0; i < 27; i++) {
-            move(menu.getSlot(54 + i), 8 + (i % 9) * 18, 58 + (i / 9) * 18);
+            move(menu.getSlot(54 + i), 8 + (i % 9) * 18, 164 + (i / 9) * 18);
         }
-        // Barra rápida del jugador.
+
+        // La barra rápida permanece debajo del inventario normal.
         for (int i = 0; i < 9; i++) {
-            move(menu.getSlot(81 + i), 8 + i * 18, 130);
+            move(menu.getSlot(81 + i), 8 + i * 18, 228);
         }
     }
 
@@ -44,16 +48,19 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int left = (this.width - this.imageWidth) / 2;
         int top = (this.height - this.imageHeight) / 2;
+
+        // Un único panel, con apariencia de ventana de cofre de Minecraft.
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
-        panel(graphics, left + STORAGE_X - 8, top, PANEL_WIDTH, PANEL_HEIGHT);
-        graphics.fill(left + 176, top + 2, left + 184, top + PANEL_HEIGHT - 2, 0xFF555555);
-        graphics.fill(left + 177, top + 2, left + 183, top + PANEL_HEIGHT - 2, 0xFF777777);
+        graphics.fill(left + 6, top + 140, left + PANEL_WIDTH - 6, top + 141, 0xFF777777);
+        graphics.fill(left + 6, top + 141, left + PANEL_WIDTH - 6, top + 142, 0xFFFFFFFF);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.centeredText(this.font, "INVENTARIO NORMAL", this.leftPos + 88, this.topPos + 9, 0xFF404040);
-        graphics.centeredText(this.font, "INVENTARIO INFINITO", this.leftPos + 272, this.topPos + 9, 0xFF404040);
+        graphics.centeredText(this.font, "INVENTARIO INFINITO",
+                this.leftPos + PANEL_WIDTH / 2, this.topPos + 8, 0xFF404040);
+        graphics.centeredText(this.font, "INVENTARIO NORMAL",
+                this.leftPos + PANEL_WIDTH / 2, this.topPos + 146, 0xFF404040);
     }
 
     private static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
