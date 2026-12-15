@@ -23,6 +23,11 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     public void onInitializeClient() {
         // Register the inventory button first, independently from optional client features.
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof InfiniteInventoryContainerScreen) {
+                addPageButtons(client, screen, scaledWidth, scaledHeight);
+                return;
+            }
+
             if (isCreativeInventory(screen)) {
                 if (screen instanceof FabricCreativeModeInventoryScreen fabricCreative
                         && fabricCreative.getSelectedTab()
