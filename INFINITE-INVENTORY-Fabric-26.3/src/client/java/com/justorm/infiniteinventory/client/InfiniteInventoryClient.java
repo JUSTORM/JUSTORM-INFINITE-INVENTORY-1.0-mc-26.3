@@ -24,14 +24,17 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         RedLaserKeybind.register();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (screen instanceof ContainerScreen<?>) {
-                addPageButtons(client, screen, scaledWidth, scaledHeight);
+            if (screen instanceof ContainerScreen containerScreen) {
+                if ("INFINITE INVENTORY".equals(containerScreen.getTitle().getString())) {
+                    addPageButtons(client, screen, scaledWidth, scaledHeight);
+                }
                 return;
             }
 
             if (screen instanceof InventoryScreen) {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
+                // Directamente encima de la ranura de la mano secundaria.
                 addOpenButton(client, screen, left + 76, top + 40);
                 return;
             }
