@@ -3,36 +3,46 @@ package com.justorm.infiniteinventory.client;
 import com.justorm.infiniteinventory.mixin.SlotPositionAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Locale;
 
 /**
  * Cofre vertical: almacenamiento infinito arriba e inventario normal abajo.
- * La paginación se aplica únicamente al almacenamiento infinito.
+ * El buscador filtra únicamente las 54 ranuras del almacenamiento infinito.
  */
 public final class InfiniteInventoryContainerScreen extends AbstractContainerScreen<ChestMenu> {
     private static final int PANEL_WIDTH = 176;
     private static final int PANEL_HEIGHT = 252;
-    private final EditBox searchField;
-    private String lastAppliedQuery = null;
+    private EditBox searchField;
+    private String lastAppliedQuery = "";
 
     public InfiniteInventoryContainerScreen(ChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         arrangeSlots(menu);
-        this.searchField = new EditBox(this.font, this.leftPos + 30, this.topPos + 4, 108, 18,
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.searchField = new EditBox(this.font, this.leftPos + 8, this.topPos + 4, 160, 18,
                 Component.literal("Buscar objetos"));
         this.searchField.setHint(Component.literal("Buscar objetos..."));
+        this.searchField.setMaxLength(64);
+        this.searchField.setResponder(this::applySearch);
         this.addRenderableWidget(this.searchField);
+        applySearch(this.searchField.getValue());
     }
 
     private static void arrangeSlots(ChestMenu menu) {
         // Las 54 ranuras del inventario infinito: seis filas arriba.
         for (int i = 0; i < 54; i++) {
-            move(menu.getSlot(i), 8 + (i % 9) * 18, 28 + (i / 9) * 18);
+            move(menu.getSlot(i), 8 + (i % 9) * 18, 46 + (i / 9) * 18);
         }
 
         // Las 27 ranuras principales del jugador: tres filas abajo.
@@ -52,41 +62,52 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         accessor.infiniteInventory$setY(y);
     }
 
+    private void applySearch(String rawQuery) {
+        String query = rawQuery.trim().toLowerCase(Locale.ROOT);
+        this.lastAppliedQuery = query;
+        for (int i = 0; i < 54; i++) {
+            Slot slot = this.menu.getSlot(i);
+            ItemStack stack = slot.getItem();
+            boolean matches = query.isEmpty() || (!stack.isEmpty()
+                    && stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query));
+            move(slot, matches ? 8 + (i % 9) * 18 : -1000, 46 + (i / 9) * 18);
+        }
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int left = (this.width - this.imageWidth) / 2;
         int top = (this.height - this.imageHeight) / 2;
 
-        String query = this.searchField.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+        // Mantiene el filtro sincronizado si cambia el contenido del almacén.
+        String query = this.searchField == null ? "" : this.searchField.getValue().trim().toLowerCase(Locale.ROOT);
         if (!query.equals(this.lastAppliedQuery)) {
-            this.lastAppliedQuery = query;
-            for (int i = 0; i < 54; i++) {
-                Slot slot = this.menu.getSlot(i);
-                ItemStack stack = slot.getItem();
-                boolean visible = query.isEmpty() || (!stack.isEmpty()
-                        && stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query));
-                move(slot, visible ? 8 + (i % 9) * 18 : -1000, 28 + (i / 9) * 18);
-            }
+            applySearch(query);
         }
-        // Un único panel, con apariencia de ventana de cofre de Minecraft.
+
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
-        graphics.fill(left + 6, top + 140, left + PANEL_WIDTH - 6, top + 141, 0xFF777777);
-        graphics.fill(left + 6, top + 141, left + PANEL_WIDTH - 6, top + 142, 0xFFFFFFFF);
+        graphics.fill(left + 6, top + 154, left + PANEL_WIDTH - 6, top + 155, 0xFF777777);
+        graphics.fill(left + 6, top + 155, left + PANEL_WIDTH - 6, top + 156, 0xFFFFFFFF);
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.text(this.font, "Objetos en esta página: " + pageCountForPage(),
-                this.leftPos + 8, this.topPos + 24, 0xFF404040);
+        graphics.text(this.font, "Objetos: " + filteredCount(),
+                this.leftPos + 8, this.topPos + 26, 0xFF404040);
         graphics.centeredText(this.font, "INVENTARIO NORMAL",
-                this.leftPos + PANEL_WIDTH / 2, this.topPos + 146, 0xFF404040);
+                this.leftPos + PANEL_WIDTH / 2, this.topPos + 158, 0xFF404040);
     }
 
-    private int pageCountForPage() {
+    /** Cuenta unidades, no ranuras, y respeta el texto escrito en el buscador. */
+    private int filteredCount() {
         int count = 0;
+        String query = this.searchField == null ? "" : this.searchField.getValue().trim().toLowerCase(Locale.ROOT);
         for (int i = 0; i < 54; i++) {
             ItemStack stack = this.menu.getSlot(i).getItem();
-            if (!stack.isEmpty()) count += stack.getCount();
+            if (stack.isEmpty()) continue;
+            if (query.isEmpty() || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query)) {
+                count += stack.getCount();
+            }
         }
         return count;
     }
