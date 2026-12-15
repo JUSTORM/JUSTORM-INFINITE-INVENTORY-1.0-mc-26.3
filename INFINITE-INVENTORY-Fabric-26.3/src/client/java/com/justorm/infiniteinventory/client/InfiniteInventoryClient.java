@@ -33,8 +33,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (screen instanceof InfiniteInventoryScreen infiniteScreen) {
-                addInfiniteInventoryWidgets(client, infiniteScreen);
+            if (screen instanceof InfiniteInventoryScreen) {
                 return;
             }
 
@@ -42,7 +41,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
                 addOpenButton(client, screen, left + 68, top + 40);
-                addViewerButton(client, screen, left + 154, top + 4);
                 return;
             }
 
@@ -52,7 +50,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
                 addOpenButton(client, screen, left + 164, top + 88);
-                addViewerButton(client, screen, left + 171, top + 4);
             }
         });
     }
@@ -68,93 +65,4 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         Screens.getWidgets(parent).add(infinity);
     }
 
-    private static void addViewerButton(Minecraft client, Screen parent, int x, int y) {
-        Button viewer = Button.builder(Component.literal("V"), button ->
-                        client.gui.setScreen(new PlayerInventoryListScreen(parent)))
-                .bounds(x, y, 20, 20)
-                .build();
-        Screens.getWidgets(parent).add(viewer);
-    }
-
-    private static void addInfiniteInventoryWidgets(Minecraft client, InfiniteInventoryScreen screen) {
-        int startX = Math.max(8, (screen.width - 9 * 42) / 2);
-        int startY = 34;
-
-        // Host: botones dinámicos para abrir el inventario privado de cada jugador conectado.
-        if (screen.isHost() && client.level != null) {
-            int playerX = startX;
-            int playerY = 8;
-            for (var player : client.level.players()) {
-                if (client.player != null && player.getUUID().equals(client.player.getUUID())) continue;
-                String id = player.getUUID().toString();
-                Button openPlayer = Button.builder(Component.literal(player.getName().getString()),
-                                button -> screen.requestPlayer(id))
-                        .bounds(playerX, playerY, 82, 18)
-                        .build();
-                Screens.getWidgets(screen).add(openPlayer);
-                playerX += 84;
-                if (playerX + 82 > screen.width) {
-                    playerX = startX;
-                    playerY += 20;
-                }
-            }
-            startY = Math.max(34, playerY + 22);
-        }
-
-        if (!screen.isOwnInventory() && !screen.isHost()) {
-            Button readOnly = Button.builder(Component.literal("SOLO LECTURA"), button -> {})
-                    .bounds(startX, 8, 112, 18)
-                    .build();
-            readOnly.active = false;
-            Screens.getWidgets(screen).add(readOnly);
-        }
-
-        int cellWidth = 42;
-        int cellHeight = 22;
-        for (int slot = 0; slot < 54; slot++) {
-            int row = slot / 9;
-            int column = slot % 9;
-            int x = startX + column * cellWidth;
-            int y = startY + row * cellHeight;
-            int absoluteSlot = screen.getAbsoluteSlot(slot);
-            ItemStack stack = absoluteSlot < screen.getStacks().size() ? screen.getStacks().get(absoluteSlot) : ItemStack.EMPTY;
-            String label = stack.isEmpty() ? "—" : stack.getHoverName().getString();
-            if (label.length() > 5) label = label.substring(0, 5);
-            if (!stack.isEmpty()) label += " " + stack.getCount();
-
-            if (screen.isOwnInventory()) {
-                final int index = absoluteSlot;
-                Button take = Button.builder(Component.literal(label), button -> screen.withdraw(index))
-                        .bounds(x, y, 40, 20).build();
-                Screens.getWidgets(screen).add(take);
-            } else {
-                Button locked = Button.builder(Component.literal(label), button -> {})
-                        .bounds(x, y, 40, 20).build();
-                locked.active = false;
-                Screens.getWidgets(screen).add(locked);
-            }
-        }
-
-        int navigationY = startY + 6 * cellHeight + 6;
-        Button previousPage = Button.builder(Component.literal("‹"),
-                        button -> client.gui.setScreen(new InfiniteInventoryScreen(
-                                screen.getParent(), screen.getTargetId(), screen.getTargetName(),
-                                screen.getStacks(), screen.isHost(), Math.max(0, screen.getPage() - 1))))
-                .bounds(startX + 130, navigationY, 24, 20).build();
-        Button nextPage = Button.builder(Component.literal("›"),
-                        button -> client.gui.setScreen(new InfiniteInventoryScreen(
-                                screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
-                                screen.getStacks(), screen.isHost(), screen.getPage() + 1)))
-                .bounds(startX + 158, navigationY, 24, 20).build();
-        Screens.getWidgets(screen).add(previousPage);
-        Screens.getWidgets(screen).add(nextPage);
-
-        if (screen.isOwnInventory()) {
-            int bottom = startY + 6 * cellHeight + 6;
-            Button depositAll = Button.builder(Component.literal("Guardar inventario"),
-                            button -> screen.depositAll())
-                    .bounds(startX, bottom, 128, 20).build();
-            Screens.getWidgets(screen).add(depositAll);
-        }
-    }
 }
