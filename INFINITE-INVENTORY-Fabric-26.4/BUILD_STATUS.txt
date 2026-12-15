@@ -1,16 +1,16 @@
-Estado: PROTOTIPO COMPILABLE, NO VERIFICADO COMO JUGABLE.
+Estado: ADAPTACIÓN A FABRIC 26.4 EN VALIDACIÓN.
 
-Verificado:
-- GitHub Actions completó correctamente la compilación del proyecto en Fabric 26.4.
-- Se generó el artefacto INFINITE-INVENTORY-Fabric-26.4.
-- El icono del mod está incluido en assets/infinite_inventory/icon.png y declarado en fabric.mod.json.
-- La pantalla de almacenamiento y las acciones de depósito/retiro existen como prototipo.
+Cambios realizados en GitHub:
+- Adaptada la pantalla principal a la API de renderizado de Minecraft 26.4.
+- Adaptada la pantalla del contenedor a los métodos de extracción de fondo y etiquetas de 26.4.
+- Adaptado el evento ScreenEvents.afterExtract a su firma de dos parámetros en Fabric API 26.4.
+- La versión Fabric 26.3 se mantiene separada y sin cambios en esta adaptación.
 
-Pendiente:
-- La pantalla todavía dibuja ranuras manualmente; no utiliza el sistema nativo de contenedores y Slot de Minecraft.
-- El movimiento de objetos no tiene todavía el comportamiento completo de clic y Mayús + clic de un contenedor vanilla.
-- La posición de los botones debe comprobarse dentro del juego.
-- El guardado persistente y la recuperación tras morir requieren pruebas reales en un mundo.
-- No se ha realizado una prueba de juego en cliente Fabric 26.4.
+Validación:
+- La compilación anterior de 26.4 fallaba por diferencias en la API de interfaz entre Minecraft 26.3 y 26.4.
+- Los cambios anteriores ya están guardados en la rama ui-safe-pass.
+- La nueva ejecución de GitHub Actions debe confirmar si la versión 26.4 ya se construye correctamente.
 
-Una compilación correcta confirma que el código se construye; no demuestra por sí sola que las funciones estén completas o funcionen dentro del juego.
+Importante:
+- Una compilación exitosa confirma que el JAR puede generarse; no demuestra por sí sola que todas las funciones estén verificadas dentro de Minecraft.
+- Las pruebas generales dentro del juego se realizarán al final.
