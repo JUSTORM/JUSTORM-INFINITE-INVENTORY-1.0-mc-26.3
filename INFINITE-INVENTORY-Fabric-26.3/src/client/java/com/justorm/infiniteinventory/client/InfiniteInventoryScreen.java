@@ -3,7 +3,8 @@ package com.justorm.infiniteinventory.client;
 import com.justorm.infiniteinventory.InventoryActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -67,8 +68,8 @@ public final class InfiniteInventoryScreen extends Screen {
     private int slotsY() { return Math.max(34, (height - 150) / 2); }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        extractBackground(graphics, mouseX, mouseY, partialTick);
         int lx = leftX();
         int rx = rightX();
         int sy = slotsY();
@@ -77,8 +78,8 @@ public final class InfiniteInventoryScreen extends Screen {
         graphics.fill(rx - 6, sy - 27, rx + 174, sy + 121, 0xFF202020);
         graphics.fill(lx - 5, sy - 26, lx + 173, sy + 100, 0xFF8B8B8B);
         graphics.fill(rx - 5, sy - 26, rx + 173, sy + 120, 0xFF8B8B8B);
-        graphics.drawCenteredString(font, "INVENTARIO NORMAL", lx + 84, sy - 20, 0xFFFFFF);
-        graphics.drawCenteredString(font, "INVENTARIO INFINITO", rx + 84, sy - 20, 0xFFFFFF);
+        graphics.centeredText(font, "INVENTARIO NORMAL", lx + 84, sy - 20, 0xFFFFFF);
+        graphics.centeredText(font, "INVENTARIO INFINITO", rx + 84, sy - 20, 0xFFFFFF);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
@@ -105,26 +106,26 @@ public final class InfiniteInventoryScreen extends Screen {
             drawItemSlot(graphics, stack, x, y, mouseX, mouseY);
         }
 
-        graphics.drawCenteredString(font, "Clic en un objeto para moverlo", lx + 90, sy + 103, 0xB8B8B8);
-        graphics.drawCenteredString(font, "Página " + (page + 1), rx + 90, sy + 126, 0xFFFFFF);
-        graphics.drawCenteredString(font, "‹       ›", rx + 90, sy + 139, 0xFFFFFF);
+        graphics.centeredText(font, "Clic en un objeto para moverlo", lx + 90, sy + 103, 0xB8B8B8);
+        graphics.centeredText(font, "Página " + (page + 1), rx + 90, sy + 126, 0xFFFFFF);
+        graphics.centeredText(font, "‹       ›", rx + 90, sy + 139, 0xFFFFFF);
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int x = lx + col * 20;
                 int y = sy + row * 20;
-                if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.renderTooltip(font, client.player.getInventory().getItem(9 + row * 9 + col), mouseX, mouseY);
+                if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.setTooltipForNextFrame(font, client.player.getInventory().getItem(9 + row * 9 + col), mouseX, mouseY);
             }
         }
         for (int col = 0; col < 9; col++) {
             int x = lx + col * 20;
             int y = sy + 76;
-            if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.renderTooltip(font, client.player.getInventory().getItem(col), mouseX, mouseY);
+            if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.setTooltipForNextFrame(font, client.player.getInventory().getItem(col), mouseX, mouseY);
         }
         for (int slot = 0; slot < 54; slot++) {
             int x = rx + (slot % 9) * 20;
             int y = sy + (slot / 9) * 20;
             int absolute = getAbsoluteSlot(slot);
-            if (inside(mouseX, mouseY, x, y) && absolute < stacks.size()) graphics.renderTooltip(font, stacks.get(absolute), mouseX, mouseY);
+            if (inside(mouseX, mouseY, x, y) && absolute < stacks.size()) graphics.setTooltipForNextFrame(font, stacks.get(absolute), mouseX, mouseY);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -135,8 +136,8 @@ public final class InfiniteInventoryScreen extends Screen {
         graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
         graphics.fill(x + 2, y + 2, x + 16, y + 16, 0xFF555555);
         if (!stack.isEmpty()) {
-            graphics.renderItem(stack, x + 1, y + 1);
-            graphics.renderItemDecorations(font, stack, x + 1, y + 1);
+            graphics.item(stack, x + 1, y + 1);
+            graphics.itemDecorations(font, stack, x + 1, y + 1);
         }
         if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
             graphics.fill(x, y, x + 18, y + 1, 0x80FFFFFF);
@@ -147,8 +148,10 @@ public final class InfiniteInventoryScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0 || !isOwnInventory()) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        if (event.button() != 1 || !isOwnInventory()) return super.mouseClicked(event, doubleClick);
         int lx = leftX();
         int rx = rightX();
         int sy = slotsY();
@@ -195,7 +198,7 @@ public final class InfiniteInventoryScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
