@@ -68,8 +68,10 @@ public final class InfiniteInventoryScreen extends Screen {
     private int slotsY() { return Math.max(34, (height - 150) / 2); }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        extractBackground(graphics);
         int lx = leftX();
         int rx = rightX();
         int sy = slotsY();
