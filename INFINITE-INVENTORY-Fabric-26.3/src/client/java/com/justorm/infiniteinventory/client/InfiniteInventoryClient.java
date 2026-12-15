@@ -41,6 +41,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 int left = (scaledWidth - 176) / 2;
                 int top = (scaledHeight - 166) / 2;
                 addOpenButton(client, screen, left + 68, top + 40);
+                addViewerButton(client, screen, left + 154, top + 4);
                 return;
             }
 
@@ -50,6 +51,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 int left = (scaledWidth - 195) / 2;
                 int top = (scaledHeight - 136) / 2;
                 addOpenButton(client, screen, left + 164, top + 88);
+                addViewerButton(client, screen, left + 171, top + 4);
             }
         });
     }
@@ -63,6 +65,14 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 .bounds(x, y, 20, 20)
                 .build();
         Screens.getWidgets(parent).add(infinity);
+    }
+
+    private static void addViewerButton(Minecraft client, Screen parent, int x, int y) {
+        Button viewer = Button.builder(Component.literal("V"), button ->
+                        client.gui.setScreen(new PlayerInventoryListScreen(parent)))
+                .bounds(x, y, 20, 20)
+                .build();
+        Screens.getWidgets(parent).add(viewer);
     }
 
     private static void addInfiniteInventoryWidgets(Minecraft client, InfiniteInventoryScreen screen) {
@@ -88,6 +98,14 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 }
             }
             startY = Math.max(34, playerY + 22);
+        }
+
+        if (!screen.isOwnInventory() && !screen.isHost()) {
+            Button readOnly = Button.builder(Component.literal("SOLO LECTURA"), button -> {})
+                    .bounds(startX, 8, 112, 18)
+                    .build();
+            readOnly.active = false;
+            Screens.getWidgets(screen).add(readOnly);
         }
 
         int cellWidth = 42;
