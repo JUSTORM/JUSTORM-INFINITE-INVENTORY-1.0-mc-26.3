@@ -24,7 +24,6 @@ public final class ContainerSearchOverlay {
                 return;
             }
 
-            ScreenEvents.afterTick(screen).register(ignored -> {});
             ScreenEvents.afterExtract(screen).register(
                     (screen1, graphics, mouseX, mouseY, tickProgress) -> drawCounter(container, graphics));
         });
@@ -40,7 +39,6 @@ public final class ContainerSearchOverlay {
         int x = container.getGuiLeft() + container.getXSize() / 2;
         int y = Math.max(2, container.getGuiTop() - 12);
         String label = "Objetos: " + total;
-        Minecraft.getInstance().font;
         graphics.centeredText(Minecraft.getInstance().font, label, x, y, 0xFF404040);
     }
 }
