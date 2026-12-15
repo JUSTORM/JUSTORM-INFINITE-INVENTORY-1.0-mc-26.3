@@ -49,7 +49,7 @@ public final class ContainerSearchOverlay {
             Screens.getWidgets(screen).add(search);
 
             ScreenEvents.afterTick(screen).register(ignored -> state.tick());
-            ScreenEvents.afterExtract(screen).register((ignored, graphics) -> state.drawCounter(graphics, left, top));
+            ScreenEvents.afterExtract(screen).register(graphics -> state.drawCounter(graphics, left, top));
             ScreenEvents.remove(screen).register(ignored -> {
                 State removed = STATES.remove(screen);
                 if (removed != null) removed.restore();
