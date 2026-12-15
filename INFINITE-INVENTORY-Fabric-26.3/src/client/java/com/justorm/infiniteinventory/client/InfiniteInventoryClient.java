@@ -24,14 +24,16 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         RedLaserKeybind.register();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+            if (screen instanceof InfiniteInventoryContainerScreen) {
+                addPageButtons(client, screen, scaledWidth, scaledHeight);
+                return;
+            }
+
             if (screen instanceof ContainerScreen containerScreen
-                    && "INFINITE INVENTORY".equals(containerScreen.getTitle().getString())) {
-                if (!(screen instanceof InfiniteInventoryContainerScreen) && client.player != null) {
-                    client.gui.setScreen(new InfiniteInventoryContainerScreen(
-                            containerScreen.getMenu(), client.player.getInventory(), containerScreen.getTitle()));
-                } else if (screen instanceof InfiniteInventoryContainerScreen) {
-                    addPageButtons(client, screen, scaledWidth, scaledHeight);
-                }
+                    && "INFINITE INVENTORY".equals(containerScreen.getTitle().getString())
+                    && client.player != null) {
+                client.gui.setScreen(new InfiniteInventoryContainerScreen(
+                        containerScreen.getMenu(), client.player.getInventory(), containerScreen.getTitle()));
                 return;
             }
 
