@@ -107,8 +107,16 @@ public final class InfiniteInventoryScreen extends Screen {
         }
 
         graphics.centeredText(font, "Clic en un objeto para moverlo", lx + 90, sy + 103, 0xB8B8B8);
-        graphics.centeredText(font, "Página " + (page + 1), rx + 90, sy + 126, 0xFFFFFF);
-        graphics.centeredText(font, "‹       ›", rx + 90, sy + 139, 0xFFFFFF);
+        graphics.centeredText(font, "Página " + (page + 1), rx + 84, sy + 126, 0xFFFFFF);
+        graphics.centeredText(font, "‹       ›", rx + 84, sy + 139, 0xFFFFFF);
+        // Barra de desplazamiento del almacén infinito.
+        int trackX = rx + 181;
+        int trackY = sy;
+        int trackHeight = 108;
+        graphics.fill(trackX, trackY, trackX + 5, trackY + trackHeight, 0xFF303030);
+        graphics.fill(trackX + 1, trackY + 1, trackX + 4, trackY + trackHeight - 1, 0xFF555555);
+        int thumbY = trackY + (page % 6) * 14;
+        graphics.fill(trackX, thumbY, trackX + 5, thumbY + 18, 0xFFBBBBBB);
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 int x = lx + col * 20;
@@ -127,10 +135,9 @@ public final class InfiniteInventoryScreen extends Screen {
             int absolute = getAbsoluteSlot(slot);
             if (inside(mouseX, mouseY, x, y) && absolute < stacks.size()) graphics.setTooltipForNextFrame(font, stacks.get(absolute), mouseX, mouseY);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void drawItemSlot(GuiGraphics graphics, ItemStack stack, int x, int y,
+    private void drawItemSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y,
                               int mouseX, int mouseY) {
         graphics.fill(x, y, x + 18, y + 18, 0xFF373737);
         graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF8B8B8B);
@@ -151,7 +158,7 @@ public final class InfiniteInventoryScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
-        if (event.button() != 1 || !isOwnInventory()) return super.mouseClicked(event, doubleClick);
+        if (event.button() != 0 || !isOwnInventory()) return super.mouseClicked(event, doubleClick);
         int lx = leftX();
         int rx = rightX();
         int sy = slotsY();
