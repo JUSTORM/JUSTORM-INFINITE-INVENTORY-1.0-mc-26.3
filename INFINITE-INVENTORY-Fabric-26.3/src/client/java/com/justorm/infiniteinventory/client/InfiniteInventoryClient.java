@@ -127,16 +127,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 Button take = Button.builder(Component.literal(label), button -> screen.withdraw(index))
                         .bounds(x, y, 40, 20).build();
                 Screens.getWidgets(screen).add(take);
-            } else if (screen.isHost()) {
-                final int index = absoluteSlot;
-                Button steal = Button.builder(Component.literal("R " + label),
-                                button -> screen.sendHostAction(1, index))
-                        .bounds(x, y, 20, 20).build();
-                Button duplicate = Button.builder(Component.literal("C"),
-                                button -> screen.sendHostAction(2, index))
-                        .bounds(x + 21, y, 19, 20).build();
-                Screens.getWidgets(screen).add(steal);
-                Screens.getWidgets(screen).add(duplicate);
             } else {
                 Button locked = Button.builder(Component.literal(label), button -> {})
                         .bounds(x, y, 40, 20).build();
@@ -165,16 +155,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                             button -> screen.depositAll())
                     .bounds(startX, bottom, 128, 20).build();
             Screens.getWidgets(screen).add(depositAll);
-        } else if (screen.isHost()) {
-            Button destination = Button.builder(Component.literal("Cambiar destino"),
-                            button -> {
-                                screen.cycleDestination();
-                                client.gui.setScreen(new InfiniteInventoryScreen(
-                                        screen.getParent(), screen.getTargetId(), screen.getTitle().getString(),
-                                        screen.getStacks(), true, screen.getPage()));
-                            })
-                    .bounds(startX, startY + 6 * cellHeight + 6, 120, 20).build();
-            Screens.getWidgets(screen).add(destination);
         }
     }
 }
