@@ -7,64 +7,47 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
-import java.util.UUID;
 
+import java.util.UUID;
 
 public final class InfiniteInventoryMod implements ModInitializer {
     public static final String MOD_ID = "infinite_inventory";
+    private static final int PAGE_SIZE = 54;
+    private static final int MAX_PAGE = 1851;
 
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.serverboundPlay().register(InventoryActionPayload.TYPE, InventoryActionPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(InventorySnapshotPayload.TYPE, InventorySnapshotPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(InventoryActionPayload.TYPE, (payload, context) -> {
-            var actor = context.player();
-            if (payload.action() == 4) {
-                // Visor público: cualquier jugador puede consultar el almacén de otro,
-                // pero la respuesta es solo una copia y no expone acciones de modificación.
-                try {
-                    UUID target = UUID.fromString(payload.source());
-                    ServerPlayer targetPlayer = actor.level().getServer().getPlayerList().getPlayer(target);
-                    if (targetPlayer != null && !target.equals(actor.getUUID())) {
-                        sendSnapshot(actor, target, PlayerInventoryData.get(actor.level().getServer()));
-                    }
-                } catch (IllegalArgumentException ignored) {
-                    // UUID inválido: no se envía ningún inventario.
-                }
-                return;
-            }
+            ServerPlayer actor = context.player();
+            if (!payload.source().equals(actor.getUUID().toString())) return;
 
-            if (payload.action() == 0) {
-                try {
-                    UUID target = UUID.fromString(payload.source());
-                    if (target.equals(actor.getUUID())) {
-                        sendSnapshot(actor, target, PlayerInventoryData.get(actor.level().getServer()));
-                    }
-                } catch (IllegalArgumentException ignored) {
-                    // Solicitud inválida: no se abre ningún inventario.
-                }
+            if (payload.action() == 0 || payload.action() == 5) {
+                int page = payload.action() == 0 ? 0 : payload.slot();
+                if (page < 0 || page > MAX_PAGE) return;
+                PlayerInventoryData data = PlayerInventoryData.get(actor.level().getServer());
+                data.ensurePlayer(actor.getUUID());
+                openStorage(actor, data, page);
                 return;
             }
 
             PlayerInventoryData data = PlayerInventoryData.get(actor.level().getServer());
-            if (!payload.source().equals(actor.getUUID().toString())) return;
-
-            boolean success = false;
             if (payload.action() == 1) {
-                success = transferVanillaToInfinite(actor, data, payload.slot());
+                transferVanillaToInfinite(actor, data, payload.slot());
             } else if (payload.action() == 2) {
-                success = transferInfiniteToVanilla(actor, data, payload.slot());
+                transferInfiniteToVanilla(actor, data, payload.slot());
             } else if (payload.action() == 3) {
-                // Depositar la mochila completa en una sola solicitud y enviar un único snapshot.
                 int inventorySize = Math.min(36, actor.getInventory().getContainerSize());
                 for (int slot = 0; slot < inventorySize; slot++) {
-                    if (transferVanillaToInfinite(actor, data, slot)) success = true;
+                    transferVanillaToInfinite(actor, data, slot);
                 }
             }
-            if (success) sendSnapshot(actor, actor.getUUID(), data);
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
@@ -90,11 +73,13 @@ public final class InfiniteInventoryMod implements ModInitializer {
                 PlayerInventoryData.get(server).ensurePlayer(handler.player.getUUID()));
     }
 
-    private static void sendSnapshot(ServerPlayer recipient, UUID target, PlayerInventoryData data) {
-        ServerPlayer targetPlayer = recipient.level().getServer().getPlayerList().getPlayer(target);
-        String name = targetPlayer == null ? target.toString() : targetPlayer.getName().getString();
-        ServerPlayNetworking.send(recipient, new InventorySnapshotPayload(
-                target.toString(), name, data.getContents(target), false));
+    private static void openStorage(ServerPlayer player, PlayerInventoryData data, int page) {
+        PersistentPageContainer storage = new PersistentPageContainer(data, player.getUUID(), page);
+        player.openMenu(new SimpleMenuProvider(
+                (containerId, inventory, openingPlayer) ->
+                        ChestMenu.sixRows(containerId, inventory, storage),
+                Component.literal("INFINITE INVENTORY")
+        ));
     }
 
     private static boolean transferVanillaToInfinite(ServerPlayer player, PlayerInventoryData data, int slot) {
@@ -112,10 +97,39 @@ public final class InfiniteInventoryMod implements ModInitializer {
         ItemStack moved = data.take(player.getUUID(), slot, 64);
         if (moved.isEmpty()) return false;
         ItemStack remainder = moved.copy();
-        if (player.getInventory().add(remainder)) {
-            return true;
-        }
+        if (player.getInventory().add(remainder)) return true;
         data.insert(player.getUUID(), remainder);
         return false;
+    }
+
+    /**
+     * A 54-slot window into the player's SavedData inventory.
+     * Every vanilla slot operation is immediately persisted, including shift-clicks.
+     */
+    private static final class PersistentPageContainer extends SimpleContainer {
+        private final PlayerInventoryData data;
+        private final UUID owner;
+        private final int firstSlot;
+        private boolean loading = true;
+
+        private PersistentPageContainer(PlayerInventoryData data, UUID owner, int page) {
+            super(PAGE_SIZE);
+            this.data = data;
+            this.owner = owner;
+            this.firstSlot = page * PAGE_SIZE;
+            for (int i = 0; i < PAGE_SIZE; i++) {
+                super.setItem(i, data.getStack(owner, firstSlot + i));
+            }
+            loading = false;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            if (loading) return;
+            for (int i = 0; i < PAGE_SIZE; i++) {
+                data.setStack(owner, firstSlot + i, getItem(i));
+            }
+        }
     }
 }
