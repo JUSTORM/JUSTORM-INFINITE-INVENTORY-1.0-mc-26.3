@@ -36,6 +36,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         this.searchField.setMaxLength(64);
         this.searchField.setResponder(this::applySearch);
         this.addRenderableWidget(this.searchField);
+        this.setFocused(this.searchField);
         applySearch(this.searchField.getValue());
     }
 
