@@ -22,7 +22,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     public InfiniteInventoryContainerScreen(ChestMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         arrangeSlots(menu);
-        this.searchField = new EditBox(this.font, this.leftPos + 8, this.topPos + 4, 132, 18,
+        this.searchField = new EditBox(this.font, this.leftPos + 30, this.topPos + 4, 108, 18,
                 Component.literal("Buscar objetos"));
         this.searchField.setHint(Component.literal("Buscar objetos..."));
         this.addRenderableWidget(this.searchField);
