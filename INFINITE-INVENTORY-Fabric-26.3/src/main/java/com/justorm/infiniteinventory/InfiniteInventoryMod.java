@@ -22,6 +22,21 @@ public final class InfiniteInventoryMod implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(InventoryActionPayload.TYPE, (payload, context) -> {
             var actor = context.player();
+            if (payload.action() == 4) {
+                // Visor público: cualquier jugador puede consultar el almacén de otro,
+                // pero la respuesta es solo una copia y no expone acciones de modificación.
+                try {
+                    UUID target = UUID.fromString(payload.source());
+                    ServerPlayer targetPlayer = actor.level().getServer().getPlayerList().getPlayer(target);
+                    if (targetPlayer != null && !target.equals(actor.getUUID())) {
+                        sendSnapshot(actor, target, PlayerInventoryData.get(actor.level().getServer()));
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // UUID inválido: no se envía ningún inventario.
+                }
+                return;
+            }
+
             if (payload.action() == 0) {
                 try {
                     UUID target = UUID.fromString(payload.source());
