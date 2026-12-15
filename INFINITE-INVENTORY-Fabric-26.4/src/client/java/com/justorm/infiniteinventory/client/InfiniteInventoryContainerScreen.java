@@ -75,7 +75,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         int left = (this.width - this.imageWidth) / 2;
         int top = (this.height - this.imageHeight) / 2;
 
@@ -91,7 +91,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         graphics.text(this.font, "Objetos: " + filteredCount(),
                 this.leftPos + 8, this.topPos + 26, 0xFF404040);
         graphics.centeredText(this.font, "INVENTARIO NORMAL",
