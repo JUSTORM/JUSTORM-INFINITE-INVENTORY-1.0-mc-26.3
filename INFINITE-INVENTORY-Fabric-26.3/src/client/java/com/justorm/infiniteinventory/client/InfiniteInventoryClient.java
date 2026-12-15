@@ -22,6 +22,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         RedLaserKeybind.register();
+        ContainerSearchOverlay.register();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof InfiniteInventoryContainerScreen) {
