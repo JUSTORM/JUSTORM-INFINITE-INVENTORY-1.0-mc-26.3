@@ -17,9 +17,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Buscador y contador para cofres y otros contenedores vanilla.
- * La búsqueda filtra únicamente las ranuras del contenedor abierto.
- * INFINITE INVENTORY tiene su propio buscador dentro de su pantalla.
+ * Buscador y contador para pantallas de contenedores vanilla.
+ * Solo examina las ranuras del contenedor; las 36 ranuras del inventario
+ * del jugador quedan intactas. INFINITE INVENTORY usa su propia pantalla.
  */
 public final class ContainerSearchOverlay {
     private ContainerSearchOverlay() {}
@@ -39,7 +39,11 @@ public final class ContainerSearchOverlay {
                     Component.literal("Buscar objetos"));
             search.setHint(Component.literal("Buscar en este contenedor..."));
             search.setResponder(state::filter);
+
+            // Registrar el campo como widget y darle el foco para poder escribir
+            // inmediatamente al abrir el contenedor.
             Screens.getWidgets(screen).add(search);
+            screen.setFocused(search);
 
             ScreenEvents.afterExtract(screen).register(
                     (screen1, graphics, mouseX, mouseY, tickProgress) ->
@@ -54,7 +58,12 @@ public final class ContainerSearchOverlay {
         private String query = "";
 
         private State(AbstractContainerScreen<?> screen) {
-            for (Slot slot : screen.getMenu().slots) {
+            List<Slot> slots = screen.getMenu().slots;
+            // En los menús vanilla de contenedores, las últimas 36 ranuras
+            // corresponden al inventario y la barra rápida del jugador.
+            int containerSlotCount = Math.max(0, slots.size() - 36);
+            for (int i = 0; i < containerSlotCount; i++) {
+                Slot slot = slots.get(i);
                 entries.add(new Entry(slot, slot.x, slot.y));
             }
         }
