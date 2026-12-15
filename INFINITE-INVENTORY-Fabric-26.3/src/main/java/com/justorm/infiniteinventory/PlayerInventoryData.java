@@ -55,7 +55,7 @@ public final class PlayerInventoryData extends SavedData {
         inventories.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
+                copy.add(stack.copy());
             }
             result.put(uuid, copy);
         });
