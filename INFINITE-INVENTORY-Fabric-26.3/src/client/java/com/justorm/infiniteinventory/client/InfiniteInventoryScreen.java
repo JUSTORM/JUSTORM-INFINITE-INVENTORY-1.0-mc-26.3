@@ -73,8 +73,12 @@ public final class InfiniteInventoryScreen extends Screen {
         int rx = rightX();
         int sy = slotsY();
 
-        graphics.drawCenteredString(font, "INVENTARIO NORMAL", lx + 90, sy - 20, 0xFFFFFF);
-        graphics.drawCenteredString(font, "INVENTARIO INFINITO", rx + 90, sy - 20, 0xFFFFFF);
+        graphics.fill(lx - 6, sy - 27, lx + 174, sy + 101, 0xFF202020);
+        graphics.fill(rx - 6, sy - 27, rx + 174, sy + 121, 0xFF202020);
+        graphics.fill(lx - 5, sy - 26, lx + 173, sy + 100, 0xFF8B8B8B);
+        graphics.fill(rx - 5, sy - 26, rx + 173, sy + 120, 0xFF8B8B8B);
+        graphics.drawCenteredString(font, "INVENTARIO NORMAL", lx + 84, sy - 20, 0xFFFFFF);
+        graphics.drawCenteredString(font, "INVENTARIO INFINITO", rx + 84, sy - 20, 0xFFFFFF);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
@@ -103,7 +107,25 @@ public final class InfiniteInventoryScreen extends Screen {
 
         graphics.drawCenteredString(font, "Clic en un objeto para moverlo", lx + 90, sy + 103, 0xB8B8B8);
         graphics.drawCenteredString(font, "Página " + (page + 1), rx + 90, sy + 126, 0xFFFFFF);
-        graphics.drawCenteredString(font, "‹                         ›", rx + 90, sy + 139, 0xFFFFFF);
+        graphics.drawCenteredString(font, "‹       ›", rx + 90, sy + 139, 0xFFFFFF);
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                int x = lx + col * 20;
+                int y = sy + row * 20;
+                if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.renderTooltip(font, client.player.getInventory().getItem(9 + row * 9 + col), mouseX, mouseY);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            int x = lx + col * 20;
+            int y = sy + 76;
+            if (inside(mouseX, mouseY, x, y) && client.player != null) graphics.renderTooltip(font, client.player.getInventory().getItem(col), mouseX, mouseY);
+        }
+        for (int slot = 0; slot < 54; slot++) {
+            int x = rx + (slot % 9) * 20;
+            int y = sy + (slot / 9) * 20;
+            int absolute = getAbsoluteSlot(slot);
+            if (inside(mouseX, mouseY, x, y) && absolute < stacks.size()) graphics.renderTooltip(font, stacks.get(absolute), mouseX, mouseY);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
@@ -174,6 +196,18 @@ public final class InfiniteInventoryScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int rx = rightX();
+        int sy = slotsY();
+        if (mouseX >= rx - 6 && mouseX <= rx + 174 && mouseY >= sy - 27 && mouseY <= sy + 120) {
+            if (scrollY < 0) minecraft.gui.setScreen(new InfiniteInventoryScreen(parent, targetId, targetName, stacks, host, page + 1));
+            else if (scrollY > 0 && page > 0) minecraft.gui.setScreen(new InfiniteInventoryScreen(parent, targetId, targetName, stacks, host, page - 1));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     private static boolean inside(double mouseX, double mouseY, int x, int y) {
