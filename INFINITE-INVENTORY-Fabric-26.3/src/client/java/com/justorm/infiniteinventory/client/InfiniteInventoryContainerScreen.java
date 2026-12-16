@@ -35,8 +35,19 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         this.searchField.setMaxLength(64);
         this.searchField.setResponder(this::applySearch);
         this.addRenderableWidget(this.searchField);
-        this.setFocused(this.searchField);
+        this.searchField.setFocused(false);
+        this.setFocused(null);
         applySearch(this.searchField.getValue());
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Mientras se escribe en la búsqueda, E no debe cerrar el inventario.
+        if (this.searchField != null && this.searchField.isFocused()
+                && net.minecraft.client.Minecraft.getInstance().options.keyInventory.matches(keyCode, scanCode)) {
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     private static void arrangeSlots(ChestMenu menu) {
