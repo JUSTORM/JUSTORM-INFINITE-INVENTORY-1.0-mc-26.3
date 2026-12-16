@@ -93,8 +93,8 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.text(this.font, "Objetos: " + filteredCount(),
-                this.leftPos + 8, this.topPos + 26, 0xFF404040);
+        graphics.centeredText(this.font, "Objetos: " + filteredCount(),
+                this.leftPos + PANEL_WIDTH / 2, this.topPos + 28, 0xFF404040);
         graphics.centeredText(this.font, "INVENTARIO NORMAL",
                 this.leftPos + PANEL_WIDTH / 2, this.topPos + 158, 0xFF404040);
     }
