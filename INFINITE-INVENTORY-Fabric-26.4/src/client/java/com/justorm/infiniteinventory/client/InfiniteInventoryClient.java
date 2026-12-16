@@ -110,7 +110,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 150, top + 24, 18, 18)
+                .bounds(left + 170, top + 24, 18, 18)
                 .build();
 
         Screens.getWidgets(screen).add(previous);
