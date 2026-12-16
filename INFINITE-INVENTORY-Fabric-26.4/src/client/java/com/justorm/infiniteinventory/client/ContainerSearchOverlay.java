@@ -7,9 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ShulkerBoxMenu;
@@ -29,16 +28,16 @@ public final class ContainerSearchOverlay {
             if (!(screen instanceof AbstractContainerScreen<?> container)
                     || screen instanceof InfiniteInventoryContainerScreen) return;
 
-            // El buscador solo aparece en inventarios y bloques cuya función es almacenar objetos.
-            if (!(container.getMenu() instanceof ChestMenu)
-                    && !(container.getMenu() instanceof ShulkerBoxMenu)
-                    && !(container.getMenu() instanceof HopperMenu)) return;
+            // ChestMenu cubre cofres normales, dobles, Ender y cofres de cobre
+            // (incluidas sus variantes enceradas y oxidadas). Los cofres de cobre
+            // heredan de ChestBlock y usan el mismo menú.
+            if (!isSupportedStorageMenu(container.getMenu())) return;
 
             int panelLeft = (width - 176) / 2;
             int panelTop = (height - 166) / 2;
             int searchX = panelLeft + 32;
             int searchY = Math.max(2, panelTop - 24);
-            State state = new State(container, screen);
+            State state = new State(container);
 
             EditBox search = new EditBox(client.font, searchX, searchY, 112, 18,
                     Component.literal("Buscar objetos"));
@@ -55,19 +54,21 @@ public final class ContainerSearchOverlay {
         });
     }
 
+    private static boolean isSupportedStorageMenu(AbstractContainerMenu menu) {
+        return menu instanceof ChestMenu
+                || menu instanceof ShulkerBoxMenu
+                || menu instanceof HopperMenu;
+    }
+
     private static final class State {
         private final List<Entry> entries = new ArrayList<>();
         private String query = "";
 
-        private State(AbstractContainerScreen<?> screen, net.minecraft.client.gui.screens.Screen owner) {
+        private State(AbstractContainerScreen<?> screen) {
             List<Slot> slots = screen.getMenu().slots;
-            if (owner instanceof InventoryScreen || owner instanceof CreativeModeInventoryScreen) {
-                return;
-            } else {
-                // Solo ranuras del bloque de almacenamiento, nunca las del jugador.
-                int containerSlotCount = Math.max(0, slots.size() - 36);
-                for (int i = 0; i < containerSlotCount; i++) add(slots.get(i));
-            }
+            // Solo ranuras del contenedor, nunca las 36 ranuras del jugador.
+            int containerSlotCount = Math.max(0, slots.size() - 36);
+            for (int i = 0; i < containerSlotCount; i++) add(slots.get(i));
         }
 
         private void add(Slot slot) { entries.add(new Entry(slot, slot.x, slot.y)); }
