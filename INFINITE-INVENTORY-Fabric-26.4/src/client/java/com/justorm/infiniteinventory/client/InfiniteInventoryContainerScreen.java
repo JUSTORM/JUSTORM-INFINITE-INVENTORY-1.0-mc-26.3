@@ -86,6 +86,11 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
             slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + y);
         }
 
+        // Etiquetas y contador integrados en el panel para que siempre se vean.
+        graphics.centeredText(this.font, "Objetos: " + filteredCount(), left + PANEL_WIDTH / 2, top + 6, 0xFF202020);
+        graphics.centeredText(this.font, "INVENTARIO INFINITO", left + PANEL_WIDTH / 2, top + 43, 0xFF202020);
+        graphics.centeredText(this.font, "INVENTARIO NORMAL", left + PANEL_WIDTH / 2, top + 170, 0xFF202020);
+
         graphics.fill(left + 6, top + 166, left + PANEL_WIDTH - 6, top + 167, 0xFF777777);
         graphics.fill(left + 6, top + 167, left + PANEL_WIDTH - 6, top + 168, 0xFFFFFFFF);
     }
@@ -97,14 +102,6 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         graphics.fill(x + 1, y + 2, x + 2, y + 17, 0xFF555555);
         graphics.fill(x + 2, y + 16, x + 17, y + 17, 0xFFE0E0E0);
         graphics.fill(x + 16, y + 2, x + 17, y + 16, 0xFFE0E0E0);
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics) {
-        int center = this.width / 2;
-        graphics.centeredText(this.font, "Objetos: " + filteredCount(), center, this.topPos + 5, 0xFF404040);
-        graphics.centeredText(this.font, "INVENTARIO INFINITO", center, this.topPos + 43, 0xFF404040);
-        graphics.centeredText(this.font, "INVENTARIO NORMAL", center, this.topPos + 170, 0xFF404040);
     }
 
     private int filteredCount() {
