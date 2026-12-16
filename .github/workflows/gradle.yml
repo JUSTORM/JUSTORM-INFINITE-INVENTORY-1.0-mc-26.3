@@ -2,10 +2,14 @@ name: Build INFINITE INVENTORY
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
       - master
+      - ui-safe-pass
 
 jobs:
   build:
@@ -23,38 +27,45 @@ jobs:
       - name: Instalar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.9.4'
+          gradle-version: '9.8.0'
 
-      - name: Encontrar y compilar proyecto
+      - name: Incluir y construir las versiones 26.3 y 26.4
         shell: bash
         run: |
-          PROJECT_FILE=$(find . -name build.gradle -not -path '*/.gradle/*' -print -quit)
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró build.gradle"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Proyecto encontrado en: $PROJECT_DIR"
-          # Reintentar si Maven Central limita temporalmente las descargas (HTTP 429).
-          for attempt in 1 2 3; do
-            echo "Intento $attempt de 3"
-            if gradle -p "$PROJECT_DIR" build; then
-              exit 0
+          for PROJECT_DIR in "INFINITE-INVENTORY-Fabric-26.3" "INFINITE-INVENTORY-Fabric-26.4"; do
+            if [ ! -f "$PROJECT_DIR/build.gradle" ]; then
+              echo "ERROR: No se encontró $PROJECT_DIR/build.gradle"
+              exit 1
             fi
-            if [ "$attempt" -lt 3 ]; then
-              WAIT=$((attempt * 30))
-              echo "La compilación falló. Esperando ${WAIT}s antes de reintentar..."
-              sleep "$WAIT"
+            SUCCESS=false
+            for attempt in 1 2 3; do
+              echo "Construyendo $PROJECT_DIR (intento $attempt de 3)"
+              if gradle -p "$PROJECT_DIR" build; then
+                SUCCESS=true
+                break
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                WAIT=$((attempt * 30))
+                echo "Falló el intento. Esperando ${WAIT}s..."
+                sleep "$WAIT"
+              fi
+            done
+            if [ "$SUCCESS" != "true" ]; then
+              echo "ERROR: No se pudo construir $PROJECT_DIR"
+              exit 1
             fi
           done
-          echo "ERROR: La compilación falló después de 3 intentos."
-          exit 1
 
-      - name: Subir JAR del mod
+      - name: Subir JAR Fabric 26.3
         uses: actions/upload-artifact@v4
         with:
           name: INFINITE-INVENTORY-Fabric-26.3
-          path: |
-            **/build/libs/*-[0-9]*.jar
-            !**/build/libs/*-sources.jar
+          path: INFINITE-INVENTORY-Fabric-26.3/build/libs/*-[0-9]*.jar
+          if-no-files-found: error
+
+      - name: Subir JAR Fabric 26.4
+        uses: actions/upload-artifact@v4
+        with:
+          name: INFINITE-INVENTORY-Fabric-26.4
+          path: INFINITE-INVENTORY-Fabric-26.4/build/libs/*-[0-9]*.jar
           if-no-files-found: error

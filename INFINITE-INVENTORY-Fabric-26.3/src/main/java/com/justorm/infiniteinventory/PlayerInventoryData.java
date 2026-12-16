@@ -3,7 +3,6 @@ package com.justorm.infiniteinventory;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -26,7 +25,7 @@ public final class PlayerInventoryData extends SavedData {
     private static final int INITIAL_SLOTS = 54;
 
     private static final Codec<PlayerInventoryData> CODEC =
-            Codec.unboundedMap(Codec.STRING, ItemStack.CODEC.listOf())
+            Codec.unboundedMap(Codec.STRING, ItemStack.OPTIONAL_CODEC.listOf())
                     .xmap(PlayerInventoryData::new, PlayerInventoryData::serializedInventories);
 
     private static final SavedDataType<PlayerInventoryData> TYPE = new SavedDataType<>(
@@ -45,7 +44,8 @@ public final class PlayerInventoryData extends SavedData {
         saved.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
+                // OPTIONAL_CODEC admite espacios vacíos; normalizamos cualquier entrada inválida.
+                copy.add(stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             }
             inventories.put(uuid, copy);
         });
@@ -56,7 +56,8 @@ public final class PlayerInventoryData extends SavedData {
         inventories.forEach((uuid, stacks) -> {
             List<ItemStack> copy = new ArrayList<>(stacks.size());
             for (ItemStack stack : stacks) {
-                copy.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
+                // No persistir stacks nulos, vacíos ni con cantidad inválida.
+                copy.add(stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
             }
             result.put(uuid, copy);
         });
@@ -88,7 +89,7 @@ public final class PlayerInventoryData extends SavedData {
     }
 
     public void restoreRecovered(UUID playerId, int slot, ItemStack stack) {
-        if (slot < 0 || slot > 100_000 || stack.isEmpty() || !isAllowedStack(stack)) return;
+        if (slot < 0 || slot > 100_000 || stack.isEmpty()) return;
         List<ItemStack> slots = getSlots(playerId);
         while (slots.size() <= slot) slots.add(ItemStack.EMPTY);
         if (slots.get(slot).isEmpty()) {
@@ -102,7 +103,7 @@ public final class PlayerInventoryData extends SavedData {
     public List<ItemStack> getContents(UUID playerId) {
         List<ItemStack> result = new ArrayList<>();
         for (ItemStack stack : getSlots(playerId)) {
-            result.add(isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY);
+            result.add(stack.copy());
         }
         return result;
     }
@@ -118,11 +119,11 @@ public final class PlayerInventoryData extends SavedData {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slots.get(slot);
-        return isAllowedStack(stack) ? stack.copy() : ItemStack.EMPTY;
+        return stack.copy();
     }
 
     public void setStack(UUID playerId, int slot, ItemStack stack) {
-        if (slot < 0 || slot > 100_000 || !isAllowedStack(stack)) {
+        if (slot < 0 || slot > 100_000 || stack == null) {
             return;
         }
         List<ItemStack> slots = getSlots(playerId);
@@ -140,7 +141,7 @@ public final class PlayerInventoryData extends SavedData {
             return ItemStack.EMPTY;
         }
         ItemStack existing = slots.get(slot);
-        if (existing.isEmpty() || !isAllowedStack(existing)) {
+        if (existing.isEmpty()) {
             return ItemStack.EMPTY;
         }
         ItemStack result = existing.copy();
@@ -156,7 +157,7 @@ public final class PlayerInventoryData extends SavedData {
 
     /** Inserts a stack into the first compatible slot, adding slots if needed. */
     public ItemStack insert(UUID playerId, ItemStack incoming) {
-        if (incoming.isEmpty() || !isAllowedStack(incoming)) {
+        if (incoming.isEmpty()) {
             return incoming.copy();
         }
         List<ItemStack> slots = getSlots(playerId);
@@ -216,7 +217,7 @@ public final class PlayerInventoryData extends SavedData {
     /** Creates an independent copy; the original stack is never modified. */
     public boolean duplicate(UUID sourcePlayer, UUID destinationPlayer, int slot) {
         ItemStack original = getStack(sourcePlayer, slot);
-        if (original.isEmpty() || !isAllowedStack(original)) {
+        if (original.isEmpty()) {
             return false;
         }
         insert(destinationPlayer, original.copy());
@@ -224,18 +225,6 @@ public final class PlayerInventoryData extends SavedData {
         return true;
     }
 
-    private static boolean isAllowedStack(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return true;
-        return !stack.is(ItemTags.WEAPON_ENCHANTABLE)
-                && !stack.is(ItemTags.MELEE_WEAPON_ENCHANTABLE)
-                && !stack.is(ItemTags.SWORDS)
-                && !stack.is(ItemTags.AXES)
-                && !stack.is(ItemTags.SPEARS)
-                && !stack.is(ItemTags.BOW_ENCHANTABLE)
-                && !stack.is(ItemTags.CROSSBOW_ENCHANTABLE)
-                && !stack.is(ItemTags.TRIDENT_ENCHANTABLE)
-                && !stack.is(ItemTags.MACE_ENCHANTABLE);
-    }
 
     private List<ItemStack> getSlots(UUID playerId) {
         ensurePlayer(playerId);
