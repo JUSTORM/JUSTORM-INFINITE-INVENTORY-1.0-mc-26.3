@@ -30,9 +30,7 @@ public final class ContainerSearchOverlay {
                     || screen instanceof InfiniteInventoryContainerScreen) return;
 
             // El buscador solo aparece en inventarios y bloques cuya función es almacenar objetos.
-            if (!(screen instanceof InventoryScreen)
-                    && !(screen instanceof CreativeModeInventoryScreen)
-                    && !(container.getMenu() instanceof ChestMenu)
+            if (!(container.getMenu() instanceof ChestMenu)
                     && !(container.getMenu() instanceof ShulkerBoxMenu)
                     && !(container.getMenu() instanceof HopperMenu)) return;
 
@@ -63,12 +61,8 @@ public final class ContainerSearchOverlay {
 
         private State(AbstractContainerScreen<?> screen, net.minecraft.client.gui.screens.Screen owner) {
             List<Slot> slots = screen.getMenu().slots;
-            if (owner instanceof InventoryScreen) {
-                // InventoryMenu: armadura, inventario principal, barra rápida y mano secundaria.
-                for (int i = 5; i < Math.min(46, slots.size()); i++) add(slots.get(i));
-            } else if (owner instanceof CreativeModeInventoryScreen) {
-                // Todas las ranuras disponibles de la categoría creativa actual.
-                for (Slot slot : slots) add(slot);
+            if (owner instanceof InventoryScreen || owner instanceof CreativeModeInventoryScreen) {
+                return;
             } else {
                 // Solo ranuras del bloque de almacenamiento, nunca las del jugador.
                 int containerSlotCount = Math.max(0, slots.size() - 36);
