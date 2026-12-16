@@ -12,15 +12,12 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Locale;
 
-/**
- * Interfaz del almacenamiento infinito: seis filas de almacenamiento,
- * inventario normal separado y barra de páginas vertical a la derecha.
- */
+/** Interfaz del almacenamiento infinito con inventario y buscador centrados. */
 public final class InfiniteInventoryContainerScreen extends AbstractContainerScreen<ChestMenu> {
     private static final int PANEL_WIDTH = 196;
-    private static final int PANEL_HEIGHT = 252;
-    private static final int GRID_X = 8;
-    private static final int GRID_Y = 46;
+    private static final int PANEL_HEIGHT = 270;
+    private static final int GRID_X = 17;
+    private static final int GRID_Y = 58;
     private EditBox searchField;
     private String lastAppliedQuery = "";
 
@@ -32,7 +29,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     @Override
     protected void init() {
         super.init();
-        this.searchField = new EditBox(this.font, this.leftPos + 8, this.topPos + 4, 180, 18,
+        this.searchField = new EditBox(this.font, this.leftPos + 8, this.topPos + 19, 180, 18,
                 Component.literal("Buscar objetos"));
         this.searchField.setHint(Component.literal("Buscar objetos..."));
         this.searchField.setMaxLength(64);
@@ -47,10 +44,10 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
             move(menu.getSlot(i), GRID_X + (i % 9) * 18, GRID_Y + (i / 9) * 18);
         }
         for (int i = 0; i < 27; i++) {
-            move(menu.getSlot(54 + i), 8 + (i % 9) * 18, 164 + (i / 9) * 18);
+            move(menu.getSlot(54 + i), GRID_X + (i % 9) * 18, 184 + (i / 9) * 18);
         }
         for (int i = 0; i < 9; i++) {
-            move(menu.getSlot(81 + i), 8 + i * 18, 228);
+            move(menu.getSlot(81 + i), GRID_X + i * 18, 238);
         }
     }
 
@@ -78,35 +75,19 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         int top = (this.height - this.imageHeight) / 2;
 
         String query = this.searchField == null ? "" : this.searchField.getValue().trim().toLowerCase(Locale.ROOT);
-        if (!query.equals(this.lastAppliedQuery)) {
-            applySearch(query);
-        }
+        if (!query.equals(this.lastAppliedQuery)) applySearch(query);
 
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
-
-        // Cuadros visibles de cada ranura, como en los inventarios vanilla.
         for (int i = 0; i < 54; i++) {
-            int x = left + GRID_X + (i % 9) * 18;
-            int y = top + GRID_Y + (i / 9) * 18;
-            slotBackground(graphics, x, y);
+            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + GRID_Y + (i / 9) * 18);
         }
         for (int i = 0; i < 36; i++) {
-            int x = left + 8 + (i % 9) * 18;
-            int y = top + (i < 27 ? 164 + (i / 9) * 18 : 228);
-            slotBackground(graphics, x, y);
+            int y = i < 27 ? 184 + (i / 9) * 18 : 238;
+            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + y);
         }
 
-        // Separador entre el almacenamiento infinito y el inventario normal.
-        graphics.fill(left + 6, top + 154, left + PANEL_WIDTH - 6, top + 155, 0xFF777777);
-        graphics.fill(left + 6, top + 155, left + PANEL_WIDTH - 6, top + 156, 0xFFFFFFFF);
-
-        // Barra vertical de páginas en el lateral derecho.
-        int barX = left + 181;
-        int barY = top + GRID_Y;
-        graphics.fill(barX, barY, barX + 5, barY + 108, 0xFF555555);
-        graphics.fill(barX + 1, barY + 1, barX + 4, barY + 107, 0xFFAAAAAA);
-        graphics.fill(barX - 1, barY + 1, barX + 6, barY + 19, 0xFFEEEEEE);
-        graphics.fill(barX, barY + 2, barX + 5, barY + 18, 0xFF777777);
+        graphics.fill(left + 6, top + 166, left + PANEL_WIDTH - 6, top + 167, 0xFF777777);
+        graphics.fill(left + 6, top + 167, left + PANEL_WIDTH - 6, top + 168, 0xFFFFFFFF);
     }
 
     private static void slotBackground(GuiGraphicsExtractor graphics, int x, int y) {
@@ -120,10 +101,10 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.centeredText(this.font, "Objetos: " + filteredCount(),
-                this.leftPos + PANEL_WIDTH / 2, this.topPos + 28, 0xFF404040);
-        graphics.centeredText(this.font, "INVENTARIO NORMAL",
-                this.leftPos + 88, this.topPos + 158, 0xFF404040);
+        int center = this.width / 2;
+        graphics.centeredText(this.font, "Objetos: " + filteredCount(), center, this.topPos + 5, 0xFF404040);
+        graphics.centeredText(this.font, "INVENTARIO INFINITO", center, this.topPos + 43, 0xFF404040);
+        graphics.centeredText(this.font, "INVENTARIO NORMAL", center, this.topPos + 170, 0xFF404040);
     }
 
     private int filteredCount() {
@@ -131,8 +112,8 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         String query = this.searchField == null ? "" : this.searchField.getValue().trim().toLowerCase(Locale.ROOT);
         for (int i = 0; i < 54; i++) {
             ItemStack stack = this.menu.getSlot(i).getItem();
-            if (stack.isEmpty()) continue;
-            if (query.isEmpty() || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query)) {
+            if (!stack.isEmpty() && (query.isEmpty()
+                    || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query))) {
                 count += stack.getCount();
             }
         }

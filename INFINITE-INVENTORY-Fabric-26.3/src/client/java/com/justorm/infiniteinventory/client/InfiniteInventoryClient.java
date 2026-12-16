@@ -92,7 +92,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
 
     private static void addPageButtons(Minecraft client, Screen screen, int width, int height) {
         int left = (width - 176) / 2;
-        int top = (height - 252) / 2;
+        int top = (height - 270) / 2;
 
         Button previous = Button.builder(Component.literal("‹"), button -> {
                     if (client.player == null || currentPage <= 0) return;
@@ -100,7 +100,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 8, top + 24, 18, 18)
+                .bounds(left + 4, top + 40, 18, 18)
                 .build();
         previous.active = currentPage > 0;
 
@@ -110,7 +110,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     String id = client.player.getUUID().toString();
                     ClientPlayNetworking.send(new InventoryActionPayload(5, id, id, currentPage, 0));
                 })
-                .bounds(left + 170, top + 24, 18, 18)
+                .bounds(left + 174, top + 40, 18, 18)
                 .build();
 
         Screens.getWidgets(screen).add(previous);

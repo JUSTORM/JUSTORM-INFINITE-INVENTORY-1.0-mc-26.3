@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Buscador y contador para inventarios y contenedores vanilla. */
+/** Buscador y contador para contenedores de almacenamiento compatibles. */
 public final class ContainerSearchOverlay {
     private ContainerSearchOverlay() {}
 
@@ -27,16 +27,12 @@ public final class ContainerSearchOverlay {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container)
                     || screen instanceof InfiniteInventoryContainerScreen) return;
-
-            // ChestMenu cubre cofres normales, dobles, Ender y cofres de cobre
-            // (incluidas sus variantes enceradas y oxidadas). Los cofres de cobre
-            // heredan de ChestBlock y usan el mismo menú.
             if (!isSupportedStorageMenu(container.getMenu())) return;
 
             int panelLeft = (width - 176) / 2;
             int panelTop = (height - 166) / 2;
             int searchX = panelLeft + 32;
-            int searchY = Math.max(2, panelTop - 24);
+            int searchY = Math.max(16, panelTop - 24);
             State state = new State(container);
 
             EditBox search = new EditBox(client.font, searchX, searchY, 112, 18,
@@ -49,15 +45,13 @@ public final class ContainerSearchOverlay {
 
             ScreenEvents.afterExtract(screen).register(
                     (screen1, graphics) ->
-                            state.drawCounter(graphics, searchX + 56, searchY + 20));
+                            state.drawCounter(graphics, searchX + 56, searchY - 11));
             ScreenEvents.remove(screen).register(ignored -> state.restore());
         });
     }
 
     private static boolean isSupportedStorageMenu(AbstractContainerMenu menu) {
-        return menu instanceof ChestMenu
-                || menu instanceof ShulkerBoxMenu
-                || menu instanceof HopperMenu;
+        return menu instanceof ChestMenu || menu instanceof ShulkerBoxMenu || menu instanceof HopperMenu;
     }
 
     private static final class State {
@@ -66,12 +60,12 @@ public final class ContainerSearchOverlay {
 
         private State(AbstractContainerScreen<?> screen) {
             List<Slot> slots = screen.getMenu().slots;
-            // Solo ranuras del contenedor, nunca las 36 ranuras del jugador.
             int containerSlotCount = Math.max(0, slots.size() - 36);
-            for (int i = 0; i < containerSlotCount; i++) add(slots.get(i));
+            for (int i = 0; i < containerSlotCount; i++) {
+                Slot slot = slots.get(i);
+                entries.add(new Entry(slot, slot.x, slot.y));
+            }
         }
-
-        private void add(Slot slot) { entries.add(new Entry(slot, slot.x, slot.y)); }
 
         private void filter(String rawQuery) {
             query = rawQuery.trim().toLowerCase(Locale.ROOT);
@@ -92,13 +86,12 @@ public final class ContainerSearchOverlay {
             int total = 0;
             for (Entry entry : entries) {
                 ItemStack stack = entry.slot().getItem();
-                if (stack.isEmpty()) continue;
-                if (query.isEmpty() || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query)) {
+                if (!stack.isEmpty() && (query.isEmpty()
+                        || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query))) {
                     total += stack.getCount();
                 }
             }
-            graphics.centeredText(Minecraft.getInstance().font, "Objetos: " + total,
-                    centerX, y, 0xFF404040);
+            graphics.centeredText(Minecraft.getInstance().font, "Objetos: " + total, centerX, y, 0xFF404040);
         }
 
         private void restore() {
