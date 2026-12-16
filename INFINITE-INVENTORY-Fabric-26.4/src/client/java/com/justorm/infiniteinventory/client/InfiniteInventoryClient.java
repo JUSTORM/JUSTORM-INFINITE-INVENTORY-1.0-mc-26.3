@@ -35,7 +35,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                     int left = (scaledWidth - 195) / 2;
                     int top = (scaledHeight - 136) / 2;
                     // En la pestaña del cofre: justo encima del botón rojo de eliminar.
-                    addOpenButton(client, screen, left + 164, top + 72);
+                    addOpenButton(client, screen, left + 171, top + 92);
                 }
                 return;
             }
