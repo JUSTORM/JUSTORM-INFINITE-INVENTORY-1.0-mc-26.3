@@ -56,7 +56,6 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             }
         });
 
-        RedLaserKeybind.register();
         ContainerSearchOverlay.register();
     }
 

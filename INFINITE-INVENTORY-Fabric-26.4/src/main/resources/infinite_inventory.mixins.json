@@ -7,8 +7,7 @@
     "ItemEntityRecoveryMixin"
   ],
   "client": [
-    "SlotPositionAccessor",
-    "PlayerModelArmAnimationMixin"
+    "SlotPositionAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

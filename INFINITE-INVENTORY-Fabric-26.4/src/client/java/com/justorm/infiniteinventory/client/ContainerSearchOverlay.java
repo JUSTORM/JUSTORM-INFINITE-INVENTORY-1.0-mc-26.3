@@ -6,8 +6,9 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -16,39 +17,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Buscador y contador para pantallas de contenedores vanilla.
- * Solo examina las ranuras del contenedor; las 36 ranuras del inventario
- * del jugador quedan intactas. INFINITE INVENTORY usa su propia pantalla.
- */
+/** Buscador y contador para inventarios y contenedores vanilla. */
 public final class ContainerSearchOverlay {
     private ContainerSearchOverlay() {}
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container)
-                    || screen instanceof InfiniteInventoryContainerScreen) {
-                return;
-            }
+                    || screen instanceof InfiniteInventoryContainerScreen) return;
 
-            int searchX = (width - 176) / 2 + 32;
-            int searchY = Math.max(2, (height - 166) / 2 - 70);
-            State state = new State(container);
+            int panelLeft = (width - 176) / 2;
+            int panelTop = (height - 166) / 2;
+            int searchX = panelLeft + 32;
+            int searchY = Math.max(2, panelTop - 24);
+            State state = new State(container, screen);
 
             EditBox search = new EditBox(client.font, searchX, searchY, 112, 18,
                     Component.literal("Buscar objetos"));
-            search.setHint(Component.literal("Buscar en este contenedor..."));
+            search.setHint(Component.literal("Buscar objetos..."));
+            search.setMaxLength(64);
             search.setResponder(state::filter);
-
-            // Registrar el campo como widget y darle el foco para poder escribir
-            // inmediatamente al abrir el contenedor.
             Screens.getWidgets(screen).add(search);
             screen.setFocused(search);
 
             ScreenEvents.afterExtract(screen).register(
                     (screen1, graphics) ->
                             state.drawCounter(graphics, searchX + 56, searchY + 20));
-
             ScreenEvents.remove(screen).register(ignored -> state.restore());
         });
     }
@@ -57,19 +51,29 @@ public final class ContainerSearchOverlay {
         private final List<Entry> entries = new ArrayList<>();
         private String query = "";
 
-        private State(AbstractContainerScreen<?> screen) {
+        private State(AbstractContainerScreen<?> screen, net.minecraft.client.gui.screens.Screen owner) {
             List<Slot> slots = screen.getMenu().slots;
-            // En los menús vanilla de contenedores, las últimas 36 ranuras
-            // corresponden al inventario y la barra rápida del jugador.
-            int containerSlotCount = Math.max(0, slots.size() - 36);
-            for (int i = 0; i < containerSlotCount; i++) {
-                Slot slot = slots.get(i);
-                entries.add(new Entry(slot, slot.x, slot.y));
+            if (owner instanceof InventoryScreen) {
+                // InventoryMenu: armadura, inventario principal, barra rápida y mano secundaria.
+                for (int i = 5; i < Math.min(46, slots.size()); i++) add(slots.get(i));
+            } else if (owner instanceof CreativeModeInventoryScreen) {
+                // Todas las ranuras disponibles de la categoría creativa actual.
+                for (Slot slot : slots) add(slot);
+            } else {
+                // En contenedores vanilla, las últimas 36 ranuras son del jugador.
+                int containerSlotCount = Math.max(0, slots.size() - 36);
+                for (int i = 0; i < containerSlotCount; i++) add(slots.get(i));
             }
         }
 
+        private void add(Slot slot) { entries.add(new Entry(slot, slot.x, slot.y)); }
+
         private void filter(String rawQuery) {
             query = rawQuery.trim().toLowerCase(Locale.ROOT);
+            refresh();
+        }
+
+        private void refresh() {
             for (Entry entry : entries) {
                 ItemStack stack = entry.slot().getItem();
                 boolean matches = query.isEmpty() || (!stack.isEmpty()
@@ -79,16 +83,17 @@ public final class ContainerSearchOverlay {
         }
 
         private void drawCounter(GuiGraphicsExtractor graphics, int centerX, int y) {
+            refresh();
             int total = 0;
             for (Entry entry : entries) {
                 ItemStack stack = entry.slot().getItem();
                 if (stack.isEmpty()) continue;
-                boolean matches = query.isEmpty()
-                        || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query);
-                if (matches) total += stack.getCount();
+                if (query.isEmpty() || stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query)) {
+                    total += stack.getCount();
+                }
             }
-            graphics.centeredText(Minecraft.getInstance().font,
-                    "Objetos: " + total, centerX, y, 0xFF404040);
+            graphics.centeredText(Minecraft.getInstance().font, "Objetos: " + total,
+                    centerX, y, 0xFF404040);
         }
 
         private void restore() {
