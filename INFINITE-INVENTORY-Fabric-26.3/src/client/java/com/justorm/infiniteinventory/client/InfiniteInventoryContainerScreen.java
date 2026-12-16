@@ -53,13 +53,13 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
 
     private static void arrangeSlots(ChestMenu menu) {
         for (int i = 0; i < 54; i++) {
-            move(menu.getSlot(i), GRID_X + (i % 9) * 18, GRID_Y + (i / 9) * 18);
+            move(menu.getSlot(i), GRID_X + 1 + (i % 9) * 18, GRID_Y + 1 + (i / 9) * 18);
         }
         for (int i = 0; i < 27; i++) {
-            move(menu.getSlot(54 + i), GRID_X + (i % 9) * 18, 184 + (i / 9) * 18);
+            move(menu.getSlot(54 + i), GRID_X + 1 + (i % 9) * 18, 184 + (i / 9) * 18);
         }
         for (int i = 0; i < 9; i++) {
-            move(menu.getSlot(81 + i), GRID_X + i * 18, 238);
+            move(menu.getSlot(81 + i), GRID_X + 1 + i * 18, 238);
         }
     }
 
@@ -77,7 +77,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
             ItemStack stack = slot.getItem();
             boolean matches = query.isEmpty() || (!stack.isEmpty()
                     && stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(query));
-            move(slot, matches ? GRID_X + (i % 9) * 18 : -1000, GRID_Y + (i / 9) * 18);
+            move(slot, matches ? GRID_X + 1 + (i % 9) * 18 : -1000, GRID_Y + 1 + (i / 9) * 18);
         }
     }
 
@@ -91,11 +91,11 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
 
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
         for (int i = 0; i < 54; i++) {
-            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + GRID_Y + (i / 9) * 18);
+            slotBackground(graphics, left + GRID_X + 1 + (i % 9) * 18, top + GRID_Y + 1 + (i / 9) * 18);
         }
         for (int i = 0; i < 36; i++) {
             int y = i < 27 ? 184 + (i / 9) * 18 : 238;
-            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + y);
+            slotBackground(graphics, left + GRID_X + 1 + (i % 9) * 18, top + y);
         }
 
         // Etiquetas y contador integrados en el panel para que siempre se vean.
