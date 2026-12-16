@@ -22,7 +22,7 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     private String lastAppliedQuery = "";
 
     public InfiniteInventoryContainerScreen(ChestMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
+        super(menu, inventory, Component.empty(), PANEL_WIDTH, PANEL_HEIGHT);
         arrangeSlots(menu);
     }
 
@@ -87,12 +87,17 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
         }
 
         // Etiquetas y contador integrados en el panel para que siempre se vean.
-        graphics.centeredText(this.font, "Objetos: " + filteredCount(), left + PANEL_WIDTH / 2, top + 6, 0xFF202020);
-        graphics.centeredText(this.font, "INVENTARIO INFINITO", left + PANEL_WIDTH / 2, top + 43, 0xFF202020);
-        graphics.centeredText(this.font, "INVENTARIO NORMAL", left + PANEL_WIDTH / 2, top + 170, 0xFF202020);
+        drawCenteredShadowText(graphics, "Objetos: " + filteredCount(), left + PANEL_WIDTH / 2, top + 6);
+        drawCenteredShadowText(graphics, "INVENTARIO INFINITO", left + PANEL_WIDTH / 2, top + 43);
+        drawCenteredShadowText(graphics, "INVENTARIO NORMAL", left + PANEL_WIDTH / 2, top + 170);
 
         graphics.fill(left + 6, top + 166, left + PANEL_WIDTH - 6, top + 167, 0xFF777777);
         graphics.fill(left + 6, top + 167, left + PANEL_WIDTH - 6, top + 168, 0xFFFFFFFF);
+    }
+
+    private void drawCenteredShadowText(GuiGraphicsExtractor graphics, String text, int centerX, int y) {
+        graphics.centeredText(this.font, text, centerX + 1, y + 1, 0xFF000000);
+        graphics.centeredText(this.font, text, centerX, y, 0xFFFFFFFF);
     }
 
     private static void slotBackground(GuiGraphicsExtractor graphics, int x, int y) {
