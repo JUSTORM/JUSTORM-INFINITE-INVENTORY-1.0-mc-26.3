@@ -11,6 +11,9 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.HopperMenu;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -25,6 +28,13 @@ public final class ContainerSearchOverlay {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> container)
                     || screen instanceof InfiniteInventoryContainerScreen) return;
+
+            // El buscador solo aparece en inventarios y bloques cuya función es almacenar objetos.
+            if (!(screen instanceof InventoryScreen)
+                    && !(screen instanceof CreativeModeInventoryScreen)
+                    && !(container.getMenu() instanceof ChestMenu)
+                    && !(container.getMenu() instanceof ShulkerBoxMenu)
+                    && !(container.getMenu() instanceof HopperMenu)) return;
 
             int panelLeft = (width - 176) / 2;
             int panelTop = (height - 166) / 2;
@@ -60,7 +70,7 @@ public final class ContainerSearchOverlay {
                 // Todas las ranuras disponibles de la categoría creativa actual.
                 for (Slot slot : slots) add(slot);
             } else {
-                // En contenedores vanilla, las últimas 36 ranuras son del jugador.
+                // Solo ranuras del bloque de almacenamiento, nunca las del jugador.
                 int containerSlotCount = Math.max(0, slots.size() - 36);
                 for (int i = 0; i < containerSlotCount; i++) add(slots.get(i));
             }
