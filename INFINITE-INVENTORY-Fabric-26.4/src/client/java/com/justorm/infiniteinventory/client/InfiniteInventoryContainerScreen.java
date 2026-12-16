@@ -2,6 +2,7 @@ package com.justorm.infiniteinventory.client;
 
 import com.justorm.infiniteinventory.mixin.SlotPositionAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -41,13 +42,13 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // Mientras se escribe en la búsqueda, E no debe cerrar el inventario.
         if (this.searchField != null && this.searchField.isFocused()
-                && net.minecraft.client.Minecraft.getInstance().options.keyInventory.matches(keyCode, scanCode)) {
+                && net.minecraft.client.Minecraft.getInstance().options.keyInventory.matches(event)) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private static void arrangeSlots(ChestMenu menu) {
