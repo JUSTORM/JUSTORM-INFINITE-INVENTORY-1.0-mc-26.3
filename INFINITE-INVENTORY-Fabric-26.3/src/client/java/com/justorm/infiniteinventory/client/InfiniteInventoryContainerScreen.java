@@ -91,11 +91,11 @@ public final class InfiniteInventoryContainerScreen extends AbstractContainerScr
 
         panel(graphics, left, top, PANEL_WIDTH, PANEL_HEIGHT);
         for (int i = 0; i < 54; i++) {
-            slotBackground(graphics, left + GRID_X + 1 + (i % 9) * 18, top + GRID_Y + 1 + (i / 9) * 18);
+            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + GRID_Y + (i / 9) * 18);
         }
         for (int i = 0; i < 36; i++) {
             int y = i < 27 ? 184 + (i / 9) * 18 : 238;
-            slotBackground(graphics, left + GRID_X + 1 + (i % 9) * 18, top + y);
+            slotBackground(graphics, left + GRID_X + (i % 9) * 18, top + y - 1);
         }
 
         // Etiquetas y contador integrados en el panel para que siempre se vean.
