@@ -36,6 +36,25 @@ public final class RedLaserKeybind {
         ClientTickEvents.END_CLIENT_TICK.register(RedLaserKeybind::onClientTick);
     }
 
+    /**
+     * Progress used by the client player-model mixin to pose both arms.
+     * Returns 0 outside the short charge-and-release animation.
+     */
+    public static float getArmAnimationProgress() {
+        if (animationTick < 0) return 0.0F;
+        if (animationTick < 10) return (animationTick + 1) / 10.0F;
+        if (animationTick < 16) return 1.0F;
+        return Math.max(0.0F, (24.0F - animationTick) / 8.0F);
+    }
+
+    public static boolean isArmCharging() {
+        return animationTick >= 0 && animationTick < 10;
+    }
+
+    public static boolean isBeamReleasing() {
+        return animationTick >= 10 && animationTick < 16;
+    }
+
     private static void onClientTick(Minecraft client) {
         while (PLAY_EFFECT.consumeClick()) {
             animationTick = 0;
@@ -49,7 +68,6 @@ public final class RedLaserKeybind {
         Vec3 look = client.player.getLookAngle();
 
         if (animationTick < 10) {
-            // Charge-up: a ring of energy particles around the player's upper body.
             double radius = 0.25 + animationTick * 0.045;
             for (int i = 0; i < 12; i++) {
                 double angle = (animationTick * 0.32) + (Math.PI * 2.0 * i / 12.0);
@@ -61,8 +79,7 @@ public final class RedLaserKeybind {
                 client.level.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.025, 0.0);
             }
         } else {
-            // Decorative beam in the player's view direction. It is not a hit scan:
-            // particles are visual only and never interact with blocks or entities.
+            // Decorative beam particles only: no collision, targeting, damage, or block edits.
             for (int i = 1; i <= 18; i++) {
                 double distance = i * 0.42;
                 Vec3 point = origin.add(look.scale(distance));
