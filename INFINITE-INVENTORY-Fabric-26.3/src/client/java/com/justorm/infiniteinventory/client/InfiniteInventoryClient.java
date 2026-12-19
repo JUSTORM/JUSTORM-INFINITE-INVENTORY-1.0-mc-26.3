@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -41,10 +42,19 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
             }
 
             if (isPlayerInventory(screen)) {
-                int left = (scaledWidth - 176) / 2;
-                int top = (scaledHeight - 166) / 2;
-                // Supervivencia: justo encima de la ranura del escudo/mano secundaria.
-                addOpenButton(client, screen, left + 76, top + 40);
+                if (screen instanceof AbstractContainerScreen<?> inventoryScreen) {
+                    // Supervivencia: anclar el botón a la posición real del inventario.
+                    Button infinity = addOpenButton(client, screen,
+                            inventoryScreen.getGuiLeft() + 76, inventoryScreen.getGuiTop() + 40);
+
+                    // El libro de recetas desplaza el inventario; seguir ese desplazamiento en tiempo real.
+                    ScreenEvents.afterTick(screen).register(currentScreen -> {
+                        if (currentScreen instanceof AbstractContainerScreen<?> currentInventory) {
+                            infinity.setX(currentInventory.getGuiLeft() + 76);
+                            infinity.setY(currentInventory.getGuiTop() + 40);
+                        }
+                    });
+                }
                 return;
             }
 
@@ -78,7 +88,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         return false;
     }
 
-    private static void addOpenButton(Minecraft client, Screen parent, int x, int y) {
+    private static Button addOpenButton(Minecraft client, Screen parent, int x, int y) {
         Button infinity = Button.builder(Component.literal("∞"), button -> {
                     if (client.player == null) return;
                     currentPage = 0;
@@ -88,6 +98,7 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 .bounds(x, y, 20, 20)
                 .build();
         Screens.getWidgets(parent).add(infinity);
+        return infinity;
     }
 
     private static void addPageButtons(Minecraft client, Screen screen, int width, int height) {
