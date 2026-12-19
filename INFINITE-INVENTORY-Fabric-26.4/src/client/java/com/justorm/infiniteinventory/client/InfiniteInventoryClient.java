@@ -45,13 +45,13 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
                 if (screen instanceof AbstractContainerScreen<?> inventoryScreen) {
                     // Supervivencia: anclar el botón a la posición real del inventario.
                     Button infinity = addOpenButton(client, screen,
-                            inventoryScreen.getGuiLeft() + 76, inventoryScreen.getGuiTop() + 40);
+                            getInventoryLeft(inventoryScreen) + 76, getInventoryTop(inventoryScreen) + 40);
 
                     // El libro de recetas desplaza el inventario; seguir ese desplazamiento en tiempo real.
                     ScreenEvents.afterTick(screen).register(currentScreen -> {
                         if (currentScreen instanceof AbstractContainerScreen<?> currentInventory) {
-                            infinity.setX(currentInventory.getGuiLeft() + 76);
-                            infinity.setY(currentInventory.getGuiTop() + 40);
+                            infinity.setX(getInventoryLeft(currentInventory) + 76);
+                            infinity.setY(getInventoryTop(currentInventory) + 40);
                         }
                     });
                 }
@@ -67,6 +67,27 @@ public final class InfiniteInventoryClient implements ClientModInitializer {
         });
 
         ContainerSearchOverlay.register();
+    }
+
+    private static int getInventoryLeft(AbstractContainerScreen<?> screen) {
+        return getInventoryPosition(screen, "leftPos");
+    }
+
+    private static int getInventoryTop(AbstractContainerScreen<?> screen) {
+        return getInventoryPosition(screen, "topPos");
+    }
+
+    private static int getInventoryPosition(AbstractContainerScreen<?> screen, String fieldName) {
+        try {
+            java.lang.reflect.Field field = AbstractContainerScreen.class.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field.getInt(screen);
+        } catch (ReflectiveOperationException exception) {
+            // Respaldo seguro: posición centrada del inventario vanilla.
+            return "leftPos".equals(fieldName)
+                    ? (screen.width - 176) / 2
+                    : (screen.height - 166) / 2;
+        }
     }
 
     private static boolean isCreativeInventory(Screen screen) {
